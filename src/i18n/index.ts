@@ -16,7 +16,7 @@ declare module "i18next" {
   }
 }
 
-const LANGUAGE_KEY = "pocket-cfo:language";
+const LANGUAGE_KEY = "pocket-cfo-language";
 
 i18n.use(initReactI18next);
 

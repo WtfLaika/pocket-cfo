@@ -1,7 +1,7 @@
 import { resolveAppLanguage } from "./language";
 import { resources } from "./resources";
 
-function translationPaths(value: Record<string, unknown>, prefix = "") {
+function translationPaths(value: Record<string, unknown>, prefix = ""): string[] {
   return Object.entries(value).flatMap(([key, entry]) => {
     const path = `${prefix}${key}`;
     return typeof entry === "string"

@@ -77,7 +77,25 @@ export function parseLocalizedNumber(value: string, locale: string) {
   const groupSeparator = parts.find((part) => part.type === "group")?.value;
   let normalized = value.trim();
 
-  if (groupSeparator) {
+  if (groupSeparator && normalized.includes(groupSeparator)) {
+    if (!decimalSeparator || !normalized.includes(decimalSeparator)) {
+      const segments = normalized.split(groupSeparator);
+      if (segments.length !== 2 || segments[1].length === 3) {
+        return NaN;
+      }
+      return Number(segments.join("."));
+    }
+
+    const decimalParts = normalized.split(decimalSeparator);
+    const groups = decimalParts[0].split(groupSeparator);
+    if (
+      decimalParts.length !== 2 ||
+      !/^[+-]?\d{1,3}$/.test(groups[0]) ||
+      groups.slice(1).some((group) => !/^\d{3}$/.test(group)) ||
+      decimalParts[1].includes(groupSeparator)
+    ) {
+      return NaN;
+    }
     normalized = normalized.split(groupSeparator).join("");
   }
   if (decimalSeparator && decimalSeparator !== ".") {

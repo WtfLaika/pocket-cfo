@@ -10,4 +10,19 @@ describe("localized finance formatting", () => {
     expect(parseLocalizedNumber("1,234.56", "en-US")).toBe(1234.56);
     expect(parseLocalizedNumber("1.234,56", "es-ES")).toBe(1234.56);
   });
+
+  it("accepts keyboard decimal separators independent of the app locale", () => {
+    expect(parseLocalizedNumber("12.50", "es-ES")).toBe(12.5);
+    expect(parseLocalizedNumber("12,50", "en-US")).toBe(12.5);
+    expect(parseLocalizedNumber("12,50", "es-ES")).toBe(12.5);
+    expect(parseLocalizedNumber("12.50", "en-US")).toBe(12.5);
+  });
+
+  it("rejects ambiguous or malformed grouping instead of changing the amount", () => {
+    expect(parseLocalizedNumber("1,234", "en-US")).toBeNaN();
+    expect(parseLocalizedNumber("1.234", "es-ES")).toBeNaN();
+    expect(parseLocalizedNumber("12,50.00", "en-US")).toBeNaN();
+    expect(parseLocalizedNumber("12.50,00", "es-ES")).toBeNaN();
+    expect(parseLocalizedNumber("1,234,567", "en-US")).toBeNaN();
+  });
 });

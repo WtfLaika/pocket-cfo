@@ -19,8 +19,8 @@ type FinanceState = {
   addTransaction: (transaction: Transaction) => void;
 };
 
-const ONBOARDING_KEY = "pocket-cfo:onboarding-complete";
-const CURRENCY_KEY = "pocket-cfo:currency";
+const ONBOARDING_KEY = "pocket-cfo-onboarding-complete";
+const CURRENCY_KEY = "pocket-cfo-currency";
 
 function isCurrencyCode(value: string | null): value is CurrencyCode {
   return value === "USD" || value === "EUR" || value === "GBP" || value === "JPY";

@@ -1,8 +1,11 @@
 import { Pressable, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { financeIconColors } from "@/constants/components";
-import { formatSignedMoney } from "@/features/finance/format";
+import { formatShortDate } from "@/features/finance/format";
+import { useMoneyFormatter } from "@/features/finance/use-money-formatter";
 import type { Transaction } from "@/features/finance/types";
+import { translateCategory } from "@/i18n/labels";
 
 interface TransactionRowProps {
   transaction: Transaction;
@@ -13,12 +16,15 @@ export function TransactionRow({
   transaction,
   onPress,
 }: TransactionRowProps) {
+  const { t, i18n } = useTranslation();
+  const { formatSignedMoney } = useMoneyFormatter();
+  const locale = i18n.resolvedLanguage ?? i18n.language;
   const content = (
     <View className="flex-row items-center gap-3">
       <View
         className={`h-10 w-10 items-center justify-center rounded-xl ${financeIconColors[transaction.category] ?? "bg-navy-800"}`}>
         <Text className="font-mono text-xs font-bold text-dark-primary">
-          {transaction.category.slice(0, 2).toUpperCase()}
+          {translateCategory(t, transaction.category).slice(0, 2).toUpperCase()}
         </Text>
       </View>
       <View className="flex-1">
@@ -26,7 +32,7 @@ export function TransactionRow({
           {transaction.merchant}
         </Text>
         <Text className="mt-1 text-xs text-dark-tertiary">
-          {transaction.category} · {transaction.date}
+          {translateCategory(t, transaction.category)} · {formatShortDate(transaction.occurredAt, locale)}
         </Text>
       </View>
       <Text

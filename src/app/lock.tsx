@@ -1,5 +1,6 @@
 import * as LocalAuthentication from "expo-local-authentication";
 import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,27 +9,26 @@ import { LogoMark } from "@/components/logo-mark";
 import { edges } from "@/constants/theme";
 
 export default function LockScreen() {
+  const { t } = useTranslation();
   const [unlocking, setUnlocking] = useState(false);
-  const [message, setMessage] = useState(
-    "Use Face ID or fingerprint to continue",
-  );
+  const [message, setMessage] = useState<string>(t("lock.useBiometrics"));
 
   const unlock = async () => {
     setUnlocking(true);
-    setMessage("Waiting for biometric confirmation...");
+    setMessage(t("lock.waiting"));
     try {
       const result = await LocalAuthentication.authenticateAsync({
-        promptMessage: "Unlock Pocket CFO",
-        fallbackLabel: "Use device passcode",
+        promptMessage: t("lock.prompt"),
+        fallbackLabel: t("lock.passcodeFallback"),
       });
       if (result.success) {
         router.replace("/(tabs)");
         return;
       }
-      setMessage("Authentication cancelled. Try again when ready.");
+      setMessage(t("lock.cancelled"));
     } catch {
       setMessage(
-        "Biometrics are unavailable here. Use the demo unlock button again.",
+        t("lock.unavailable"),
       );
     } finally {
       setUnlocking(false);
@@ -38,8 +38,8 @@ export default function LockScreen() {
   const handleDemoUnlock = () => router.replace("/(tabs)");
   const unlockIcon = unlocking ? "🔓" : "🔐";
   const unlockingText = unlocking
-    ? "AUTHENTICATING..."
-    : "UNLOCK WITH BIOMETRICS";
+    ? t("lock.authenticating")
+    : t("lock.unlockButton");
 
   return (
     <SafeAreaView
@@ -57,14 +57,14 @@ export default function LockScreen() {
           <Text className="text-4xl">{unlockIcon}</Text>
         </View>
         <Text className="mt-7 text-center text-lg font-semibold text-dark-primary">
-          Unlock Pocket CFO
+          {t("lock.title")}
         </Text>
         <Text className="mt-2 max-w-[260px] text-center text-sm leading-5 text-dark-tertiary">
           {message}
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Unlock with biometrics"
+          accessibilityLabel={t("lock.unlockAccessibility")}
           disabled={unlocking}
           onPress={handleUnlock}
           className="mt-8 min-h-[52px] rounded-2xl bg-accent-500 px-7 items-center justify-center pressed:opacity-70">
@@ -77,7 +77,9 @@ export default function LockScreen() {
         accessibilityRole="button"
         onPress={handleDemoUnlock}
         className="rounded-xl px-4 py-3 pressed:bg-navy-800">
-        <Text className="text-sm text-dark-tertiary">Use demo fallback</Text>
+        <Text className="text-sm text-dark-tertiary">
+          {t("lock.demoFallback")}
+        </Text>
       </Pressable>
     </SafeAreaView>
   );

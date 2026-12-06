@@ -1,1 +1,1 @@
-export const exportTypes = ["CSV", "PRINTABLE"];
+export const exportTypes = ["CSV", "PRINTABLE"] as const;

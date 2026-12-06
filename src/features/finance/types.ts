@@ -19,7 +19,7 @@ export type Account = {
   bank: string;
   type: AccountType;
   balance: number;
-  lastSynced: string;
+  lastSyncedMinutesAgo: number;
   color: AccountColor;
 };
 
@@ -28,10 +28,10 @@ export type Transaction = {
   merchant: string;
   category: TransactionCategory;
   amount: number;
-  date: string;
-  time: string;
+  occurredAt: string;
   accountId: string;
   note?: string;
+  noteKey?: "freelance";
   recurring?: boolean;
 };
 
@@ -46,8 +46,8 @@ export type RecurringPayment = {
   id: string;
   merchant: string;
   amount: number;
-  cadence: string;
-  next: string;
+  cadence: "monthly";
+  nextDate: string;
   category: TransactionCategory;
   priceChange?: number;
 };

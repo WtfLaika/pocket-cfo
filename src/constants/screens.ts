@@ -33,24 +33,45 @@ export const newTransactionCategories: TransactionCategory[] = [
 
 export const onboardingCurrencies: {
   code: CurrencyCode;
-  name: string;
   symbol: string;
 }[] = [
-  { code: "USD", name: "US Dollar", symbol: "$" },
-  { code: "EUR", name: "Euro", symbol: "€" },
-  { code: "GBP", name: "British Pound", symbol: "£" },
-  { code: "JPY", name: "Japanese Yen", symbol: "¥" },
+  { code: "USD", symbol: "$" },
+  { code: "EUR", symbol: "€" },
+  { code: "GBP", symbol: "£" },
+  { code: "JPY", symbol: "¥" },
 ];
 
 export const onboardingSteps = [0, 1, 2, 3];
 
-export const syncEvents = [
+type SyncEvent =
+  | {
+      label: string;
+      detail: "newTransactions";
+      count: number;
+      state: "SYNCED";
+    }
+  | {
+      label: string;
+      detail: "balanceUpdated" | "awaiting" | "connectionError";
+      state: "SYNCED" | "PENDING" | "FAILED";
+    };
+
+export const syncEvents: SyncEvent[] = [
   {
     label: "Chase Total Checking",
-    detail: "3 new transactions",
+    detail: "newTransactions",
+    count: 3,
     state: "SYNCED",
   },
-  { label: "Ally Online Savings", detail: "Balance updated", state: "SYNCED" },
-  { label: "Amex Gold Card", detail: "Awaiting sync", state: "PENDING" },
-  { label: "Fidelity Brokerage", detail: "Connection error", state: "FAILED" },
+  {
+    label: "Ally Online Savings",
+    detail: "balanceUpdated",
+    state: "SYNCED",
+  },
+  { label: "Amex Gold Card", detail: "awaiting", state: "PENDING" },
+  {
+    label: "Fidelity Brokerage",
+    detail: "connectionError",
+    state: "FAILED",
+  },
 ];

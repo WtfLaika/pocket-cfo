@@ -1,4 +1,5 @@
 import { Tabs } from "expo-router";
+import { useTranslation } from "react-i18next";
 import {
   BarChart3,
   Home,
@@ -14,6 +15,7 @@ import { useAppColors } from "@/hooks/use-app-colors";
 
 export default function TabsLayout() {
   const colors = useAppColors();
+  const { t } = useTranslation();
 
   return (
     <Tabs
@@ -33,7 +35,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Home",
+          title: t("navigation.home"),
           tabBarIcon: ({ color, size }) => (
             <Home color={color} size={size} strokeWidth={2} />
           ),
@@ -42,7 +44,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="transactions"
         options={{
-          title: "Txns",
+          title: t("navigation.transactions"),
           tabBarIcon: ({ color, size }) => (
             <List color={color} size={size} strokeWidth={2} />
           ),
@@ -51,7 +53,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="budgets"
         options={{
-          title: "Budgets",
+          title: t("navigation.budgets"),
           tabBarIcon: ({ color, size }) => (
             <WalletCards color={color} size={size} strokeWidth={2} />
           ),
@@ -60,7 +62,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="insights"
         options={{
-          title: "Insights",
+          title: t("navigation.insights"),
           tabBarIcon: ({ color, size }) => (
             <BarChart3 color={color} size={size} strokeWidth={2} />
           ),
@@ -69,7 +71,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="settings"
         options={{
-          title: "Settings",
+          title: t("navigation.settings"),
           tabBarIcon: ({ color, size }) => (
             <Settings color={color} size={size} strokeWidth={2} />
           ),

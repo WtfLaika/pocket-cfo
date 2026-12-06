@@ -20,6 +20,11 @@ type FinanceState = {
 };
 
 const ONBOARDING_KEY = "pocket-cfo:onboarding-complete";
+const CURRENCY_KEY = "pocket-cfo:currency";
+
+function isCurrencyCode(value: string | null): value is CurrencyCode {
+  return value === "USD" || value === "EUR" || value === "GBP" || value === "JPY";
+}
 
 export const useFinanceStore = create<FinanceState>((set) => ({
   hydrated: false,
@@ -31,10 +36,14 @@ export const useFinanceStore = create<FinanceState>((set) => ({
   budgets,
   hydrate: async () => {
     try {
-      const onboardingComplete = await SecureStore.getItemAsync(ONBOARDING_KEY);
+      const [onboardingComplete, currency] = await Promise.all([
+        SecureStore.getItemAsync(ONBOARDING_KEY),
+        SecureStore.getItemAsync(CURRENCY_KEY),
+      ]);
       set({
         hydrated: true,
         onboardingComplete: onboardingComplete === "true",
+        currency: isCurrencyCode(currency) ? currency : "USD",
       });
     } catch {
       set({ hydrated: true });
@@ -43,13 +52,19 @@ export const useFinanceStore = create<FinanceState>((set) => ({
   completeOnboarding: async (currency) => {
     set({ onboardingComplete: true, currency });
     try {
-      await SecureStore.setItemAsync(ONBOARDING_KEY, "true");
+      await Promise.all([
+        SecureStore.setItemAsync(ONBOARDING_KEY, "true"),
+        SecureStore.setItemAsync(CURRENCY_KEY, currency),
+      ]);
     } catch {}
   },
   resetOnboarding: async () => {
-    set({ onboardingComplete: false });
+    set({ onboardingComplete: false, currency: "USD" });
     try {
-      await SecureStore.deleteItemAsync(ONBOARDING_KEY);
+      await Promise.all([
+        SecureStore.deleteItemAsync(ONBOARDING_KEY),
+        SecureStore.deleteItemAsync(CURRENCY_KEY),
+      ]);
     } catch {}
   },
   toggleSecurity: (securityEnabled) => set({ securityEnabled }),

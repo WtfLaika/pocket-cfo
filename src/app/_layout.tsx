@@ -1,6 +1,8 @@
 import { DefaultTheme, DarkTheme, Stack, ThemeProvider } from "expo-router";
-import { useColorScheme } from "react-native";
+import { Suspense } from "react";
+import { View, useColorScheme } from "react-native";
 import "@/global.css";
+import "@/i18n";
 
 import { useAppColors } from "@/hooks/use-app-colors";
 import "../../global.css";
@@ -23,16 +25,18 @@ export default function RootLayout() {
   };
 
   return (
-    <ThemeProvider value={theme}>
-      <Stack
-        screenOptions={{
-          contentStyle: { backgroundColor: colors.background },
-          headerShown: false,
-        }}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="onboarding" />
-        <Stack.Screen name="(tabs)" />
-      </Stack>
-    </ThemeProvider>
+    <Suspense fallback={<View className="flex-1 bg-bg" />}>
+      <ThemeProvider value={theme}>
+        <Stack
+          screenOptions={{
+            contentStyle: { backgroundColor: colors.background },
+            headerShown: false,
+          }}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="onboarding" />
+          <Stack.Screen name="(tabs)" />
+        </Stack>
+      </ThemeProvider>
+    </Suspense>
   );
 }

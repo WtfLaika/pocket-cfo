@@ -1,6 +1,11 @@
 import { Pressable, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
-import { formatMoney, getInitials } from "@/features/finance/format";
+import {
+  formatRelativeTime,
+  getInitials,
+} from "@/features/finance/format";
+import { useMoneyFormatter } from "@/features/finance/use-money-formatter";
 import type { Account, AccountColor } from "@/features/finance/types";
 
 const accountColorClasses: Record<AccountColor, string> = {
@@ -16,6 +21,9 @@ interface AccountRowProps {
 }
 
 export function AccountRow({ account, onPress }: AccountRowProps) {
+  const { i18n } = useTranslation();
+  const { formatMoney } = useMoneyFormatter();
+  const locale = i18n.resolvedLanguage ?? i18n.language;
   const content = (
     <View className="flex-row items-center gap-3">
       <View
@@ -29,7 +37,7 @@ export function AccountRow({ account, onPress }: AccountRowProps) {
           {account.name}
         </Text>
         <Text className="mt-1 text-xs text-dark-tertiary">
-          {account.bank} · {account.lastSynced}
+          {account.bank} · {formatRelativeTime(account.lastSyncedMinutesAgo, locale)}
         </Text>
       </View>
       <Text

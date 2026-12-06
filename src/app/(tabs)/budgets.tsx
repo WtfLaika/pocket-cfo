@@ -1,4 +1,5 @@
 import { FlashList } from "@shopify/flash-list";
+import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -7,11 +8,15 @@ import { MetricCard } from "@/components/metric-card";
 import { ScreenHeader } from "@/components/screen-header";
 import { SectionHeader } from "@/components/section-header";
 import { topEdges } from "@/constants/theme";
-import { formatMoney } from "@/features/finance/format";
+import { formatMonth, formatNumber } from "@/features/finance/format";
 import { useFinanceStore } from "@/features/finance/store";
+import { useMoneyFormatter } from "@/features/finance/use-money-formatter";
 import { useMemo } from "react";
 
 export default function BudgetsScreen() {
+  const { t, i18n } = useTranslation();
+  const { formatMoney } = useMoneyFormatter();
+  const locale = i18n.resolvedLanguage ?? i18n.language;
   const budgets = useFinanceStore((state) => state.budgets);
   const { spent, limit, metric } = useMemo(() => {
     const totals = budgets.reduce(
@@ -32,8 +37,8 @@ export default function BudgetsScreen() {
     <SafeAreaView edges={topEdges} className="flex-1 bg-bg">
       <View className="px-5 pt-3">
         <ScreenHeader
-          eyebrow="September plan"
-          title="Budgets"
+          eyebrow={t("budgets.monthPlan", { month: formatMonth(new Date(), locale) })}
+          title={t("budgets.title")}
           action={
             <View className="h-10 w-10 items-center justify-center rounded-xl bg-accent-500">
               <Text className="text-xl font-bold text-navy-950">+</Text>
@@ -50,18 +55,20 @@ export default function BudgetsScreen() {
           <View className="gap-6 pb-5 pt-6">
             <View className="flex-row gap-3">
               <MetricCard
-                label="Total planned"
+                label={t("budgets.totalPlanned")}
                 value={formatMoney(limit)}
-                detail="Across 5 categories"
+                detail={t("budgets.acrossCategories", { count: budgets.length })}
               />
               <MetricCard
-                label="Spent"
+                label={t("budgets.spent")}
                 value={formatMoney(spent)}
-                detail={`${metric}% of plan`}
+                detail={t("budgets.percentOfPlan", {
+                  percent: formatNumber(metric, locale),
+                })}
                 tone="warning"
               />
             </View>
-            <SectionHeader title="Category budgets" />
+            <SectionHeader title={t("budgets.categoryBudgets")} />
           </View>
         }
         className="flex-1"

@@ -1,4 +1,5 @@
 import { FlashList } from "@shopify/flash-list";
+import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
 import { Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,10 +9,19 @@ import { ScreenHeader } from "@/components/screen-header";
 import { SectionHeader } from "@/components/section-header";
 import { spendingTrendHeights } from "@/constants/screens";
 import { topEdges } from "@/constants/theme";
-import { formatMoney } from "@/features/finance/format";
+import { formatMonthShort, formatNumber, formatShortDate } from "@/features/finance/format";
 import { useFinanceStore } from "@/features/finance/store";
+import { useMoneyFormatter } from "@/features/finance/use-money-formatter";
+import { translateCategory } from "@/i18n/labels";
 
 export default function InsightsScreen() {
+  const { t, i18n } = useTranslation();
+  const { formatMoney } = useMoneyFormatter();
+  const locale = i18n.resolvedLanguage ?? i18n.language;
+  const previousMonth = formatMonthShort(
+    new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1),
+    locale,
+  );
   const transactions = useFinanceStore((state) => state.transactions);
   const categories = useMemo(
     () =>
@@ -24,12 +34,12 @@ export default function InsightsScreen() {
     <SafeAreaView edges={topEdges} className="flex-1 bg-bg">
       <View className="px-5 pt-3">
         <ScreenHeader
-          eyebrow="Patterns, not pressure"
-          title="Insights"
+          eyebrow={t("insights.eyebrow")}
+          title={t("insights.title")}
           action={
             <View className="rounded-xl border border-dark-border bg-dark-surface px-3 py-2">
               <Text className="font-mono text-[11px] font-bold text-dark-tertiary">
-                30 DAYS
+                {t("insights.days30")}
               </Text>
             </View>
           }
@@ -43,11 +53,11 @@ export default function InsightsScreen() {
             <View
               className={`h-9 w-9 items-center justify-center rounded-xl ${index % 2 === 0 ? "bg-accent-500/15" : "bg-brand-500/15"}`}>
               <Text className="font-mono text-[10px] font-bold text-dark-primary">
-                {category.slice(0, 2).toUpperCase()}
+                {translateCategory(t, category).slice(0, 2).toUpperCase()}
               </Text>
             </View>
             <Text className="flex-1 text-sm font-semibold text-dark-primary">
-              {category}
+              {translateCategory(t, category)}
             </Text>
             <Text className="font-mono text-sm font-bold text-dark-primary">
               {formatMoney(291.23 - index * 37)}
@@ -59,19 +69,27 @@ export default function InsightsScreen() {
           <View className="gap-6 pb-5 pt-6">
             <View className="flex-row gap-3">
               <MetricCard
-                label="Income"
+                label={t("insights.income")}
                 value={formatMoney(4200)}
-                detail="↑ 8.2% vs Aug"
+                detail={t("dashboard.vsLastMonth", {
+                  direction: "↑",
+                  percent: formatNumber(8.2, locale, 1),
+                  month: previousMonth,
+                })}
                 tone="positive"
               />
               <MetricCard
-                label="Outflow"
+                label={t("insights.outflow")}
                 value={formatMoney(2784.32)}
-                detail="↓ 4.1% vs Aug"
+                detail={t("dashboard.vsLastMonth", {
+                  direction: "↓",
+                  percent: formatNumber(4.1, locale, 1),
+                  month: previousMonth,
+                })}
               />
             </View>
             <View className="rounded-3xl border border-dark-border bg-dark-surface p-5">
-              <SectionHeader title="Spending trend" />
+              <SectionHeader title={t("insights.spendingTrend")} />
               <FlashList
                 horizontal
                 data={spendingTrendHeights}
@@ -90,14 +108,14 @@ export default function InsightsScreen() {
               />
               <View className="mt-3 flex-row justify-between">
                 <Text className="font-mono text-[10px] text-dark-tertiary">
-                  AUG 09
+                  {formatShortDate("2026-08-09T00:00:00", locale).toLocaleUpperCase(locale)}
                 </Text>
                 <Text className="font-mono text-[10px] text-dark-tertiary">
-                  SEP 07
+                  {formatShortDate("2026-09-07T00:00:00", locale).toLocaleUpperCase(locale)}
                 </Text>
               </View>
             </View>
-            <SectionHeader title="Top categories" />
+            <SectionHeader title={t("insights.topCategories")} />
           </View>
         }
         className="flex-1"

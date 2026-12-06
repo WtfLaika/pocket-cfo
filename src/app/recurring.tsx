@@ -1,28 +1,37 @@
 import { FlashList } from "@shopify/flash-list";
 import { router } from "expo-router";
-import { Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { edges } from "@/constants/theme";
 import { recurringPayments } from "@/features/finance/data";
-import { formatMoney } from "@/features/finance/format";
+import { formatShortDate } from "@/features/finance/format";
+import { useMoneyFormatter } from "@/features/finance/use-money-formatter";
 
 export default function RecurringScreen() {
+  const { t, i18n } = useTranslation();
+  const { formatMoney } = useMoneyFormatter();
+  const locale = i18n.resolvedLanguage ?? i18n.language;
   const handleBack = () => router.back();
 
   return (
     <SafeAreaView edges={edges} className="flex-1 bg-bg">
       <View className="gap-6 px-5 pb-5 pt-3">
         <View className="flex-row items-center gap-3">
-          <Text onPress={handleBack} className="text-3xl text-dark-primary">
-            ‹
-          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("common.back")}
+            onPress={handleBack}
+            className="h-10 w-10 items-center justify-center rounded-xl border border-dark-border bg-dark-surface">
+            <Text className="text-xl text-dark-primary">‹</Text>
+          </Pressable>
           <Text className="text-2xl font-semibold text-dark-primary">
-            Recurring payments
+            {t("recurring.title")}
           </Text>
         </View>
         <Text className="text-sm leading-5 text-dark-tertiary">
-          Keep an eye on what repeats before it quietly adds up.
+          {t("recurring.description")}
         </Text>
       </View>
       <FlashList
@@ -36,7 +45,9 @@ export default function RecurringScreen() {
                   {item.merchant}
                 </Text>
                 <Text className="mt-1 text-xs text-dark-tertiary">
-                  {item.cadence} · next {item.next}
+                  {t("recurring.monthly")} · {t("recurring.next", {
+                    date: formatShortDate(item.nextDate, locale),
+                  })}
                 </Text>
               </View>
               <Text className="font-mono text-sm font-bold text-dark-primary">
@@ -46,7 +57,9 @@ export default function RecurringScreen() {
             {item.priceChange ? (
               <View className="mt-4 rounded-xl bg-warning-500/10 px-3 py-2">
                 <Text className="font-mono text-[11px] font-bold text-warning-500">
-                  PRICE UP {formatMoney(item.priceChange)} THIS CYCLE
+                  {t("recurring.priceUp", {
+                    amount: formatMoney(item.priceChange),
+                  })}
                 </Text>
               </View>
             ) : null}

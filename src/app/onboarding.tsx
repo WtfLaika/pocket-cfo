@@ -1,5 +1,6 @@
 import { FlashList } from "@shopify/flash-list";
 import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -19,8 +20,10 @@ import { edges } from "@/constants/theme";
 import { useFinanceStore } from "@/features/finance/store";
 import type { CurrencyCode } from "@/features/finance/types";
 import { useAppColors } from "@/hooks/use-app-colors";
+import { translateAccountType, translateCurrency } from "@/i18n/labels";
 
 export default function OnboardingScreen() {
+  const { t } = useTranslation();
   const colors = useAppColors();
   const { height, width } = useWindowDimensions();
   const compact = height < 720;
@@ -28,7 +31,7 @@ export default function OnboardingScreen() {
   const [step, setStep] = useState(0);
   const [securityEnabled, setSecurityEnabled] = useState(true);
   const [currency, setCurrency] = useState<CurrencyCode>("USD");
-  const [accountName, setAccountName] = useState("Everyday Checking");
+  const [accountName, setAccountName] = useState("");
 
   const completeOnboarding = useFinanceStore(
     (state) => state.completeOnboarding,
@@ -50,9 +53,15 @@ export default function OnboardingScreen() {
 
   const handleBack = () => setStep((current) => Math.max(0, current - 1));
   const securityIcon = securityEnabled ? "🔓" : "🔐";
-  const securityStatusText = securityEnabled ? "Enabled" : "Disabled";
+  const securityStatusText = securityEnabled
+    ? t("onboarding.enabled")
+    : t("onboarding.disabled");
   const primaryButtonTitle =
-    step === 3 ? "OPEN MY DASHBOARD" : step === 0 ? "GET STARTED" : "CONTINUE";
+    step === 3
+      ? t("onboarding.openDashboard")
+      : step === 0
+        ? t("onboarding.getStarted")
+        : t("onboarding.continue");
 
   return (
     <SafeAreaView edges={edges} className="flex-1 bg-bg">
@@ -64,7 +73,7 @@ export default function OnboardingScreen() {
             Pocket CFO
           </Text>
           <Text className="font-mono text-xs text-dark-tertiary">
-            {step + 1} / 4
+            {t("onboarding.stepOf", { step: step + 1, total: 4 })}
           </Text>
         </View>
 
@@ -80,7 +89,7 @@ export default function OnboardingScreen() {
               </Text>
               <Text
                 className={`max-w-[280px] text-center leading-6 text-dark-tertiary ${compact ? "mt-2 text-sm" : "mt-3 text-base"}`}>
-                A calmer, clearer way to manage your money.
+                {t("onboarding.tagline")}
               </Text>
               <FlashList
                 horizontal
@@ -102,15 +111,14 @@ export default function OnboardingScreen() {
           {step === 1 ? (
             <View>
               <Text className="font-mono text-[11px] font-bold uppercase tracking-[1.5px] text-dark-tertiary">
-                Step 2 of 4
+                {t("onboarding.stepOf", { step: 2, total: 4 })}
               </Text>
               <Text
                 className={`mt-3 font-semibold text-dark-primary ${compact || narrow ? "text-2xl" : "text-3xl"}`}>
-                Secure access
+                {t("onboarding.secureAccess")}
               </Text>
               <Text className="mt-3 text-base leading-6 text-dark-tertiary">
-                Use biometrics to keep your financial picture private on this
-                device.
+                {t("onboarding.biometricDescription")}
               </Text>
               <View
                 className={`items-center rounded-3xl border border-dark-border bg-dark-surface ${compact ? "mt-5 px-5 py-5" : "mt-10 px-6 py-10"}`}>
@@ -122,11 +130,11 @@ export default function OnboardingScreen() {
                 </View>
                 <Text
                   className={`text-center text-lg font-semibold text-dark-primary ${compact ? "mt-3" : "mt-6"}`}>
-                  Biometric unlock
+                  {t("onboarding.biometricUnlock")}
                 </Text>
                 <Text
                   className={`mt-2 text-center text-sm leading-5 text-dark-tertiary ${narrow ? "px-1" : ""}`}>
-                  You can change this later in Security settings.
+                  {t("onboarding.changeSecurityLater")}
                 </Text>
                 <Pressable
                   accessibilityRole="switch"
@@ -145,14 +153,14 @@ export default function OnboardingScreen() {
           {step === 2 ? (
             <View>
               <Text className="font-mono text-[11px] font-bold uppercase tracking-[1.5px] text-dark-tertiary">
-                Step 3 of 4
+                {t("onboarding.stepOf", { step: 3, total: 4 })}
               </Text>
               <Text
                 className={`mt-3 font-semibold text-dark-primary ${compact || narrow ? "text-2xl" : "text-3xl"}`}>
-                Choose your currency
+                {t("onboarding.chooseCurrency")}
               </Text>
               <Text className="mt-3 text-base leading-6 text-dark-tertiary">
-                We will use this for balances, budgets, and insights.
+                {t("onboarding.currencyDescription")}
               </Text>
               <View
                 className={`${compact ? "mt-4 h-[220px]" : "mt-8 h-[328px]"}`}>
@@ -175,7 +183,7 @@ export default function OnboardingScreen() {
                         </View>
                         <View className="flex-1">
                           <Text className="text-sm font-semibold text-dark-primary">
-                            {item.name}
+                            {translateCurrency(t, item.code)}
                           </Text>
                           <Text className="mt-1 font-mono text-xs text-dark-tertiary">
                             {item.code}
@@ -202,19 +210,19 @@ export default function OnboardingScreen() {
             <View className="flex-1 py-2">
               <Text
                 className={`mt-3 font-semibold text-dark-primary ${compact || narrow ? "text-2xl" : "text-3xl"}`}>
-                Add your first account
+                {t("onboarding.addAccount")}
               </Text>
               <Text className="mt-3 text-base leading-6 text-dark-tertiary">
-                Start with a simple local account. You can connect more later.
+                {t("onboarding.accountDescription")}
               </Text>
               <View className="mt-4 gap-2">
                 <Text className="font-mono text-[11px] font-bold uppercase tracking-[1.2px] text-dark-tertiary">
-                  Account name
+                  {t("onboarding.accountName")}
                 </Text>
                 <TextInput
                   value={accountName}
                   onChangeText={setAccountName}
-                  placeholder="Everyday Checking"
+                  placeholder={t("onboarding.accountNamePlaceholder")}
                   placeholderTextColor={colors.placeholder}
                   className="rounded-2xl border border-dark-border bg-dark-surface px-4 py-3 text-base text-dark-primary"
                 />
@@ -223,16 +231,16 @@ export default function OnboardingScreen() {
                 <View
                   className={`flex-1 rounded-2xl border border-accent-500/40 bg-accent-500/10 ${compact || narrow ? "p-3" : "p-4"}`}>
                   <Text className="font-mono text-[11px] font-bold uppercase tracking-[1.1px] text-accent-500">
-                    Type
+                    {t("onboarding.type")}
                   </Text>
                   <Text className="mt-2 text-sm font-semibold text-dark-primary">
-                    Checking
+                    {translateAccountType(t, "Checking")}
                   </Text>
                 </View>
                 <View
                   className={`flex-1 rounded-2xl border border-dark-border bg-dark-surface ${compact || narrow ? "p-3" : "p-4"}`}>
                   <Text className="font-mono text-[11px] font-bold uppercase tracking-[1.1px] text-dark-tertiary">
-                    Currency
+                    {t("onboarding.currency")}
                   </Text>
                   <Text className="mt-2 text-sm font-semibold text-dark-primary">
                     {currency}
@@ -250,11 +258,13 @@ export default function OnboardingScreen() {
               accessibilityRole="button"
               onPress={handleBack}
               className="min-h-[44px] items-center justify-center rounded-xl pressed:bg-navy-800">
-              <Text className="text-sm text-dark-tertiary">Back</Text>
+              <Text className="text-sm text-dark-tertiary">
+                {t("onboarding.back")}
+              </Text>
             </Pressable>
           ) : (
             <Text className="text-center text-xs leading-5 text-dark-tertiary">
-              Your demo data stays on this device.
+              {t("onboarding.localDemoData")}
             </Text>
           )}
         </View>

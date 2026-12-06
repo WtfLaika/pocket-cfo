@@ -1,5 +1,6 @@
 import { FlashList } from "@shopify/flash-list";
 import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -8,6 +9,7 @@ import { edges } from "@/constants/theme";
 import { useFinanceStore } from "@/features/finance/store";
 
 export default function AccountsScreen() {
+  const { t } = useTranslation();
   const accounts = useFinanceStore((state) => state.accounts);
 
   const goBack = () => router.back();
@@ -17,17 +19,17 @@ export default function AccountsScreen() {
         <View className="flex-row items-center gap-3">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Go back"
+            accessibilityLabel={t("common.back")}
             onPress={goBack}
             className="h-10 w-10 items-center justify-center rounded-xl border border-dark-border bg-dark-surface">
             <Text className="text-xl text-dark-primary">‹</Text>
           </Pressable>
           <Text className="text-2xl font-semibold text-dark-primary">
-            Accounts
+            {t("accounts.title")}
           </Text>
         </View>
         <Text className="text-sm leading-5 text-dark-tertiary">
-          Every account in one quiet, local view.
+          {t("accounts.description")}
         </Text>
       </View>
       <FlashList

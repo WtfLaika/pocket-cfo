@@ -1,0 +1,77 @@
+import type {
+  CurrencyCode,
+  TransactionCategory,
+} from "@/features/finance/types";
+
+export const tabBarLabelStyle = {
+  fontFamily: "monospace",
+  fontSize: 10,
+  marginBottom: 7,
+};
+
+export const spendingTrendHeights = [
+  42, 58, 46, 68, 54, 77, 63, 86, 71, 64, 78, 52,
+];
+
+export const transactionCategories: (TransactionCategory | "All")[] = [
+  "All",
+  "Groceries",
+  "Dining",
+  "Subscriptions",
+  "Income",
+  "Transport",
+];
+
+export const newTransactionCategories: TransactionCategory[] = [
+  "Groceries",
+  "Dining",
+  "Transport",
+  "Subscriptions",
+  "Utilities",
+  "Income",
+];
+
+export const onboardingCurrencies: {
+  code: CurrencyCode;
+  symbol: string;
+}[] = [
+  { code: "USD", symbol: "$" },
+  { code: "EUR", symbol: "€" },
+  { code: "GBP", symbol: "£" },
+  { code: "JPY", symbol: "¥" },
+];
+
+export const onboardingSteps = [0, 1, 2, 3];
+
+type SyncEvent =
+  | {
+      label: string;
+      detail: "newTransactions";
+      count: number;
+      state: "SYNCED";
+    }
+  | {
+      label: string;
+      detail: "balanceUpdated" | "awaiting" | "connectionError";
+      state: "SYNCED" | "PENDING" | "FAILED";
+    };
+
+export const syncEvents: SyncEvent[] = [
+  {
+    label: "Chase Total Checking",
+    detail: "newTransactions",
+    count: 3,
+    state: "SYNCED",
+  },
+  {
+    label: "Ally Online Savings",
+    detail: "balanceUpdated",
+    state: "SYNCED",
+  },
+  { label: "Amex Gold Card", detail: "awaiting", state: "PENDING" },
+  {
+    label: "Fidelity Brokerage",
+    detail: "connectionError",
+    state: "FAILED",
+  },
+];

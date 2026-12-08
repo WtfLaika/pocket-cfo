@@ -24,5 +24,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bunx expo lint
+      # Writes the git-ignored expo-env.d.ts and route types that tsc needs.
+      - run: bunx expo customize tsconfig.json
       - run: bun run typecheck
       - run: bunx jest --ci

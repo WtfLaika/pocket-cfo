@@ -62,7 +62,7 @@ export default function TransactionsScreen() {
           onChangeText={setSearch}
           placeholder={t("transactions.searchPlaceholder")}
           placeholderTextColor={colors.placeholder}
-          className="rounded-2xl border border-dark-border bg-dark-surface px-4 py-4 text-sm text-dark-primary"
+          className="rounded-2xl border border-dark-border bg-dark-surface px-4 py-4 text-[14px] text-dark-primary"
         />
         <FlashList
           horizontal
@@ -83,6 +83,9 @@ export default function TransactionsScreen() {
         />
       </View>
       <FlashList
+        // A new filter is a new list. Without this, FlashList stays anchored to
+        // a previously visible row and opens the results part-way down.
+        key={`${category}:${debouncedSearch}`}
         data={transactions}
         keyExtractor={(transaction) => transaction.id}
         onEndReached={() => {

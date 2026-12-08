@@ -25,8 +25,10 @@ import { useAppColors } from "@/hooks/use-app-colors";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 12;
 
+// Inputs take a bare size: `text-base` adds a line height, which makes iOS draw
+// typed text lower than the placeholder.
 const inputClass =
-  "rounded-2xl border border-dark-border bg-dark-surface px-4 py-4 text-base text-dark-primary";
+  "rounded-2xl border border-dark-border bg-dark-surface px-4 py-4 text-[16px] text-dark-primary";
 const labelClass =
   "font-mono text-[11px] font-bold uppercase tracking-[1.2px] text-dark-tertiary";
 

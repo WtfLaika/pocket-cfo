@@ -259,7 +259,7 @@ export default function OnboardingScreen() {
                   onChangeText={setAccountName}
                   placeholder={t("onboarding.accountNamePlaceholder")}
                   placeholderTextColor={colors.placeholder}
-                  className="rounded-2xl border border-dark-border bg-dark-surface px-4 py-3 text-base text-dark-primary"
+                  className="rounded-2xl border border-dark-border bg-dark-surface px-4 py-3 text-[16px] text-dark-primary"
                 />
               </View>
               <View className={`mt-4 flex-row ${narrow ? "gap-2" : "gap-3"}`}>

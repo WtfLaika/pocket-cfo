@@ -89,13 +89,6 @@
       "source": "prisma/skills",
       "sourceType": "github"
     },
-    "prisma-driver-adapter-implementation": {
-      "commit": "8bc720f16102b3acce16e789c027f19b26492e87",
-      "computedHash": "6786760df68cf983505e8ea085c2ffa5253a0aa70c7b9ed72031d5f106d7d44f",
-      "skillPath": "prisma-driver-adapter-implementation/SKILL.md",
-      "source": "prisma/skills",
-      "sourceType": "github"
-    },
     "react-native-best-practices": {
       "computedHash": "03a527a04426ca72763396170997a51d6d07600100a549f09915a6b4e8dc10c1",
       "skillPath": "skills/react-native-best-practices/SKILL.md",

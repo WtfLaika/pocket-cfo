@@ -17,7 +17,7 @@ Start the API first (`docker compose up -d --wait`, then `bun run start:dev` in 
 | --- | --- |
 | Base URL (env → Metro host → emulator loopback) | `src/lib/api/config.ts` |
 | `fetch` wrapper: bearer auth, 401 → refresh → retry, timeouts, typed errors, Zod-validated responses | `src/lib/api/http.ts` |
-| Session: access token in memory, rotating refresh token in SecureStore, single-flight refresh | `src/lib/api/session.ts` |
+| Session: access token in memory, rotating refresh token in SecureStore (web: memory only, so a reload signs out), single-flight refresh | `src/lib/api/session.ts` |
 | Response contracts | `src/lib/api/schemas.ts` |
 | Auth state + sign-in / register / Google / sign-out | `src/features/auth/` |
 | Queries, mutations, minor-unit ↔ major-unit mappers | `src/features/finance/{queries,mappers,api}.ts` |
@@ -33,6 +33,6 @@ Design notes:
 
 ## Environment
 
-See [.env.example](.env.example). `EXPO_PUBLIC_API_URL` is required for production builds (https). Google sign-in appears only when an OAuth client ID for the platform is set; it uses the authorisation-code flow with PKCE and sends the ID token to `POST /v1/auth/google`. It needs a development build and a registered URL scheme, and has not been exercised against real Google credentials.
+See [.env.example](.env.example). `EXPO_PUBLIC_API_URL` is required for production builds (https). Google sign-in appears only when an OAuth client ID for the platform is set; it uses the authorisation-code flow with PKCE and sends the ID token to `POST /v1/auth/google`. It needs a development build: `app.config.ts` registers the reversed client ID as a URL scheme, so run `bunx expo prebuild` and rebuild after changing an ID. Android OAuth clients also need "Enable custom URI scheme" turned on in Google Cloud. The flow has not been exercised against real Google credentials.
 
 Conventions for contributors and coding agents are in [AGENTS.md](AGENTS.md).

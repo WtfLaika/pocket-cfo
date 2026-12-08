@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 
 import { toMinorNumber } from '../common/money/money.js';
 import { toMinorBigInt } from '../common/money/money.js';
+import { lockUserCurrency } from '../common/user-currency.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { toAccountView, type AccountView } from './account.view.js';
 import type { CreateAccountDto, UpdateAccountDto } from './accounts.schemas.js';
@@ -59,21 +60,21 @@ export class AccountsService {
   }
 
   async create(userId: string, dto: CreateAccountDto): Promise<AccountView> {
-    const user = await this.prisma.user.findUniqueOrThrow({
-      where: { id: userId },
-      select: { currency: true },
-    });
-    const account = await this.prisma.account.create({
-      data: {
-        userId,
-        name: dto.name,
-        bank: dto.bank,
-        type: dto.type,
-        color: dto.color,
-        balanceMinor: toMinorBigInt(dto.balanceMinor),
-        currency: user.currency,
-        lastSyncedAt: new Date(),
-      },
+    const account = await this.prisma.$transaction(async (tx) => {
+      const currency = await lockUserCurrency(tx, userId, 'share');
+      if (!currency) throw new NotFoundException('User not found');
+      return tx.account.create({
+        data: {
+          userId,
+          name: dto.name,
+          bank: dto.bank,
+          type: dto.type,
+          color: dto.color,
+          balanceMinor: toMinorBigInt(dto.balanceMinor),
+          currency,
+          lastSyncedAt: new Date(),
+        },
+      });
     });
     return toAccountView(account);
   }

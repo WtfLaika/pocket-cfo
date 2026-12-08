@@ -22,6 +22,7 @@ export type Account = {
   type: AccountType;
   /** Major units (e.g. dollars), converted from the API's minor units. */
   balance: number;
+  currency: CurrencyCode;
   syncStatus: SyncState;
   lastSyncedAt: string | null;
   color: AccountColor;

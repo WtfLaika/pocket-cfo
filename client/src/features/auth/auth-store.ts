@@ -6,7 +6,12 @@ import { clearUserData } from "@/lib/query-client";
 
 import * as authApi from "./auth-api";
 
-type AuthStatus = "booting" | "signedOut" | "signedIn" | "unreachable";
+type AuthStatus =
+  | "booting"
+  | "signedOut"
+  | "signedIn"
+  | "signingOut"
+  | "unreachable";
 
 type AuthState = {
   status: AuthStatus;
@@ -24,11 +29,31 @@ type AuthState = {
   signOut: () => Promise<void>;
 };
 
+let teardown: Promise<void> | null = null;
+
+/**
+ * Wipes the local session. Sign-in is offered only once this is done, so the
+ * old session's cleanup can never delete a new one.
+ */
+function endSession(): Promise<void> {
+  teardown ??= (async () => {
+    // Closes the signed-in screens, but does not show sign-in yet.
+    useAuthStore.setState({ status: "signingOut", user: null });
+    // A failed deletion must not leave the user stuck here.
+    await Promise.allSettled([session.clear(), clearUserData()]);
+    useAuthStore.setState({ status: "signedOut" });
+  })().finally(() => {
+    teardown = null;
+  });
+  return teardown;
+}
+
 export const useAuthStore = create<AuthState>((set) => {
   const startSession = async ({
     user,
     tokens,
   }: Awaited<ReturnType<typeof authApi.login>>) => {
+    await teardown;
     // A previous user's cache must never leak into the new session.
     await clearUserData();
     await session.setTokens(tokens);
@@ -68,12 +93,11 @@ export const useAuthStore = create<AuthState>((set) => {
     setUser: (user) => set({ user }),
 
     signOut: async () => {
-      const refreshToken = await session.getRefreshToken();
-      set({ status: "signedOut", user: null });
+      // An unreadable token only means there is nothing to revoke.
+      const refreshToken = await session.getRefreshToken().catch(() => null);
       // Clear local state before going to the network: the user can sign in
       // again while the request is pending, and that session must survive.
-      await session.clear();
-      await clearUserData();
+      await endSession();
       // Revoking server-side is best effort.
       if (refreshToken) await authApi.logout(refreshToken).catch(() => undefined);
     },
@@ -82,10 +106,7 @@ export const useAuthStore = create<AuthState>((set) => {
 
 // The server ended the session (refresh rejected / reuse detected).
 onSessionExpired(() => {
-  if (useAuthStore.getState().status === "signedIn") {
-    useAuthStore.setState({ status: "signedOut", user: null });
-    void clearUserData();
-  }
+  if (useAuthStore.getState().status === "signedIn") void endSession();
 });
 
 export const selectCurrency = (state: AuthState) => state.user?.currency ?? "USD";

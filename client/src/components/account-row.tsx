@@ -23,7 +23,7 @@ interface AccountRowProps {
 
 export function AccountRow({ account, onPress }: AccountRowProps) {
   const { t, i18n } = useTranslation();
-  const { formatMoney } = useMoneyFormatter();
+  const { formatMoney } = useMoneyFormatter(account.currency);
   const locale = i18n.resolvedLanguage ?? i18n.language;
   const content = (
     <View className="flex-row items-center gap-3">

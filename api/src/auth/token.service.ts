@@ -16,6 +16,8 @@ export interface TokenPair {
 
 interface AccessClaims {
   sub: string;
+  /** Expiry in seconds since the epoch. */
+  exp: number;
 }
 
 const hashToken = (token: string) =>
@@ -100,11 +102,14 @@ export class TokenService {
     });
   }
 
-  async verifyAccessToken(token: string): Promise<{ userId: string }> {
+  async verifyAccessToken(
+    token: string,
+  ): Promise<{ userId: string; expiresAt: Date }> {
     try {
       const claims = await this.jwt.verifyAsync<AccessClaims>(token);
       if (!claims.sub) throw new Error('missing subject');
-      return { userId: claims.sub };
+      if (!claims.exp) throw new Error('missing expiry');
+      return { userId: claims.sub, expiresAt: new Date(claims.exp * 1000) };
     } catch {
       throw new UnauthorizedException('Invalid or expired access token');
     }

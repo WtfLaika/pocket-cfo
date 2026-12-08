@@ -19,7 +19,7 @@ let store: Promise<MMKV> | null = null;
 
 /**
  * Financial data is cached on disk for instant, offline-capable launches, so
- * the MMKV file is encrypted with a random key that lives in the keychain.
+ * the MMKV file is encrypted with a random key that lives in the keychain. Web: see `.web.ts`.
  */
 function getStore() {
   store ??= (async () => {
@@ -29,7 +29,11 @@ function getStore() {
       await SecureStore.setItemAsync(CACHE_KEY_NAME, key);
     }
     return createMMKV({ id: "pocket-cfo-query-cache", encryptionKey: key });
-  })();
+  })().catch((error: unknown) => {
+    // The failure may be temporary, so the next call has to try again.
+    store = null;
+    throw error;
+  });
   return store;
 }
 

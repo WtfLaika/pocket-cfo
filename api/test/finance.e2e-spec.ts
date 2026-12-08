@@ -17,6 +17,19 @@ describe('finance (e2e)', () => {
   const server = () => ctx.app.getHttpServer();
 
   describe('transactions and balances', () => {
+    it('answers 400 to a cursor whose id is not a UUID', async () => {
+      const { auth } = await registerUser(ctx);
+      const cursor = Buffer.from(
+        JSON.stringify({ t: new Date().toISOString(), id: 'not-a-uuid' }),
+      ).toString('base64url');
+
+      await request(server())
+        .get('/v1/transactions')
+        .query({ cursor })
+        .set(auth)
+        .expect(400);
+    });
+
     it('keeps the account balance in step with create, update and delete', async () => {
       const { auth } = await registerUser(ctx);
       const account = await createAccount(ctx, auth, { balanceMinor: 100_000 });

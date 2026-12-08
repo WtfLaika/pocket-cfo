@@ -1,5 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 
+import { lockUserCurrency } from '../common/user-currency.js';
+import type { Currency, Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { seedStarterData } from './starter-data.js';
 import type { UpdateProfileDto } from './users.schemas.js';
@@ -21,6 +27,9 @@ export class UsersService {
   ): Promise<UserView> {
     const { onboardingCompleted, ...rest } = dto;
     const user = await this.prisma.$transaction(async (tx) => {
+      if (rest.currency) {
+        await this.prepareCurrencyChange(tx, userId, rest.currency);
+      }
       const updated = await tx.user.update({
         where: { id: userId },
         data: {
@@ -42,5 +51,34 @@ export class UsersService {
       return { ...updated, onboardingCompletedAt };
     });
     return toUserView(user);
+  }
+
+  /**
+   * Amounts are stored as minor units with no exchange rate, so the currency is
+   * fixed once any exist. Empty accounts hold no amounts and follow the change.
+   */
+  private async prepareCurrencyChange(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    currency: Currency,
+  ): Promise<void> {
+    const current = await lockUserCurrency(tx, userId, 'update');
+    if (current === currency) return;
+
+    const select = { id: true };
+    const hasAmounts =
+      (await tx.account.findFirst({
+        where: { userId, balanceMinor: { not: 0 } },
+        select,
+      })) ??
+      (await tx.transaction.findFirst({ where: { userId }, select })) ??
+      (await tx.budget.findFirst({ where: { userId }, select })) ??
+      (await tx.recurringPayment.findFirst({ where: { userId }, select }));
+    if (hasAmounts) {
+      throw new ConflictException(
+        'Currency cannot be changed once financial data exists',
+      );
+    }
+    await tx.account.updateMany({ where: { userId }, data: { currency } });
   }
 }

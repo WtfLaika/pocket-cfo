@@ -1,6 +1,7 @@
 import { Logger, OnModuleDestroy } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
+  OnGatewayConnection,
   OnGatewayInit,
   WebSocketGateway,
   WebSocketServer,
@@ -16,16 +17,23 @@ import {
 
 const userRoom = (userId: string) => `user:${userId}`;
 
+/** The longest delay `setTimeout` accepts; longer ones fire immediately. */
+const MAX_TIMER_MS = 2 ** 31 - 1;
+
 /**
  * Pushes domain events to the signed-in user only. Clients connect with
  * `io(url, { auth: { token: accessToken } })`; the handshake is rejected
- * before any message handling when the token is missing or invalid.
+ * before any message handling when the token is missing or invalid. The server
+ * disconnects the socket when that token expires; the client has to refresh and
+ * connect again.
  */
 @WebSocketGateway({
   namespace: 'realtime',
   transports: ['websocket', 'polling'],
 })
-export class RealtimeGateway implements OnGatewayInit, OnModuleDestroy {
+export class RealtimeGateway
+  implements OnGatewayInit, OnGatewayConnection, OnModuleDestroy
+{
   private readonly logger = new Logger(RealtimeGateway.name);
   private readonly listeners = new Map<
     DomainEventName,
@@ -45,8 +53,10 @@ export class RealtimeGateway implements OnGatewayInit, OnModuleDestroy {
       const token: unknown = socket.handshake.auth?.['token'];
       if (typeof token !== 'string') return next(new Error('unauthorized'));
       try {
-        const { userId } = await this.tokens.verifyAccessToken(token);
+        const { userId, expiresAt } =
+          await this.tokens.verifyAccessToken(token);
         socket.data.userId = userId;
+        socket.data.expiresAt = expiresAt.getTime();
         await socket.join(userRoom(userId));
         next();
       } catch {
@@ -62,6 +72,16 @@ export class RealtimeGateway implements OnGatewayInit, OnModuleDestroy {
       this.events.on(name, listener);
     }
     this.logger.log('Realtime gateway ready');
+  }
+
+  handleConnection(socket: Socket) {
+    // Authorization lasts only as long as the token that opened the connection.
+    const remainingMs = (socket.data.expiresAt as number) - Date.now();
+    const expiry = setTimeout(
+      () => socket.disconnect(true),
+      Math.min(remainingMs, MAX_TIMER_MS),
+    );
+    socket.once('disconnect', () => clearTimeout(expiry));
   }
 
   onModuleDestroy() {

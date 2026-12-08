@@ -10,6 +10,7 @@ export const resources = {
         retry: "TRY AGAIN",
         cancel: "Cancel",
         loadFailed: "Could not load your data. Check your connection.",
+        loading: "Loading",
       },
       auth: {
         tagline: "Your money, clear and in sync.",
@@ -138,6 +139,7 @@ export const resources = {
         spent: "Spent",
         percentOfPlan: "{{percent}}% of plan",
         categoryBudgets: "Category budgets",
+        empty: "No budgets yet.",
         amountOf: "{{spent}} of {{limit}}",
       },
       insights: {
@@ -180,6 +182,7 @@ export const resources = {
       accounts: {
         title: "Accounts",
         description: "Every account in one quiet, clear view.",
+        empty: "No accounts yet.",
       },
       export: {
         title: "Export data",
@@ -290,6 +293,7 @@ export const resources = {
         retry: "REINTENTAR",
         cancel: "Cancelar",
         loadFailed: "No se pudieron cargar tus datos. Revisa tu conexión.",
+        loading: "Cargando",
       },
       auth: {
         tagline: "Tu dinero, claro y sincronizado.",
@@ -418,6 +422,7 @@ export const resources = {
         spent: "Gastado",
         percentOfPlan: "{{percent}}% del plan",
         categoryBudgets: "Presupuesto por categoría",
+        empty: "Todavía no tienes presupuestos.",
         amountOf: "{{spent}} de {{limit}}",
       },
       insights: {
@@ -461,6 +466,7 @@ export const resources = {
       accounts: {
         title: "Cuentas",
         description: "Todas tus cuentas en una vista clara y sencilla.",
+        empty: "Todavía no tienes cuentas.",
       },
       export: {
         title: "Exportar datos",

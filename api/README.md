@@ -60,6 +60,7 @@ test/            e2e specs, fakes for Google and the bank
 - **Exports stream.** CSV is produced in 500-row batches through `csv-stringify`; free-text cells are neutralised against spreadsheet formula injection. The PDF uses the built-in Helvetica font, so it only renders Latin-1 text.
 - **Errors** share one envelope (`statusCode`, `error`, `message`, `requestId`, `path`, `timestamp`); Prisma errors map to 404/409 and internals never leak. Each response carries `x-request-id`.
 - **Logging** uses Nest's built-in `ConsoleLogger` (JSON in production, sensitive keys redacted); one structured line per request, query strings omitted.
+- **Currency:** one per user. Amounts are stored as minor units with no conversion, so `PATCH /v1/me` answers 409 to a currency change once a non-zero balance, transaction, budget or recurring payment exists.
 - **Rate limiting:** 120 req/min/IP globally, 10/min on credential endpoints, 60/min on token refresh. The default store is in-memory; use a Redis-backed `ThrottlerStorage` when running several instances.
 
 ## API surface (all under `/v1`, bearer auth unless noted)
@@ -77,7 +78,7 @@ test/            e2e specs, fakes for Google and the bank
 | Export | `GET /exports/transactions.csv`, `GET /exports/report.pdf` (`from`, `to`) |
 | Health (unversioned, public) | `GET /health/live`, `GET /health/ready` |
 
-Realtime: connect to `/realtime` with `io(url + '/realtime', { auth: { token: accessToken } })`. Events: `transaction.created|updated|deleted`, `account.synced`, `sync.failed`.
+Realtime: connect to `/realtime` with `io(url + '/realtime', { auth: { token: accessToken } })`. Events: `transaction.created|updated|deleted`, `account.synced`, `sync.failed`. The server disconnects the socket when the access token expires (reason `io server disconnect`). Refresh the token and call `connect()` again, then refetch, because events sent in between are not replayed.
 
 ## Testing
 

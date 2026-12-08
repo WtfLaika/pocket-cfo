@@ -1,4 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
+import { z } from 'zod';
+
+import { uuidParam } from '../finance.js';
 
 export interface TimeCursor {
   /** ISO timestamp of the last item on the previous page. */
@@ -19,7 +22,12 @@ export function decodeCursor(raw: string): TimeCursor {
     if (
       typeof parsed.t === 'string' &&
       typeof parsed.id === 'string' &&
-      !Number.isNaN(Date.parse(parsed.t))
+      // Compared against a UUID column, which errors on anything else.
+      uuidParam.safeParse(parsed.id).success &&
+      // `Date.parse` also accepts years the database cannot hold, and ISO 8601
+      // has a year zero that PostgreSQL does not.
+      z.iso.datetime().safeParse(parsed.t).success &&
+      !parsed.t.startsWith('0000')
     ) {
       return { t: parsed.t, id: parsed.id };
     }

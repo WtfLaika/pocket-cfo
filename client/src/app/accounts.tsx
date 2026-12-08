@@ -5,15 +5,19 @@ import { Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AccountRow } from "@/components/account-row";
+import { LoadState } from "@/components/load-state";
 import { edges } from "@/constants/theme";
 import { useAccounts, useRefresh } from "@/features/finance/queries";
 
 export default function AccountsScreen() {
   const { t } = useTranslation();
-  const accounts = useAccounts().data ?? [];
+  const { data, isPending, isError, isPaused, refetch } = useAccounts();
+  // Offline with nothing cached, the query pauses and stays pending.
+  const failed = isError || (isPending && isPaused);
   const { refreshing, onRefresh } = useRefresh();
 
   const goBack = () => router.back();
+  const retry = () => void refetch();
   return (
     <SafeAreaView edges={edges} className="flex-1 bg-bg">
       <View className="gap-6 px-5 pb-5 pt-3">
@@ -34,10 +38,19 @@ export default function AccountsScreen() {
         </Text>
       </View>
       <FlashList
-        data={accounts}
+        data={data ?? []}
         keyExtractor={(account) => account.id}
         renderItem={({ item }) => <AccountRow account={item} />}
         ItemSeparatorComponent={() => <View className="h-3" />}
+        ListEmptyComponent={
+          failed || isPending ? (
+            <LoadState failed={failed} onRetry={retry} />
+          ) : (
+            <Text className="px-2 py-8 text-center text-sm text-dark-tertiary">
+              {t("accounts.empty")}
+            </Text>
+          )
+        }
         refreshing={refreshing}
         onRefresh={() => void onRefresh()}
         className="flex-1"

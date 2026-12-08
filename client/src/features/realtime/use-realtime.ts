@@ -32,15 +32,26 @@ export function useRealtime() {
 
     const refetch = () => void invalidateFinance(queryClient);
     for (const event of EVENTS) socket.on(event, refetch);
-    // After an outage we may have missed events.
-    socket.io.on("reconnect", refetch);
 
     const recovery = createAuthRecovery({
       refresh: session.refreshAccessToken,
       connect: () => socket.connect(),
     });
-    socket.on("connect", recovery.onConnected);
+    // Events sent while we are disconnected are lost, so fetch again afterwards.
+    let missedEvents = false;
+    socket.on("connect", () => {
+      recovery.onConnected();
+      if (missedEvents) refetch();
+      missedEvents = false;
+    });
+    socket.on("disconnect", (reason) => {
+      missedEvents = true;
+      // The server closes the connection when its access token expires, and
+      // Socket.IO does not reconnect by itself after that.
+      if (reason === "io server disconnect") recovery.onRejected();
+    });
     socket.on("connect_error", (error) => {
+      missedEvents = true;
       // The 15-minute access token expired: mint a new one, then reconnect.
       // Socket.IO will not retry a rejected handshake by itself.
       if (error.message === "unauthorized") recovery.onRejected();

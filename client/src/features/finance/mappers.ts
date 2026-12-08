@@ -78,6 +78,7 @@ export function toAccount(dto: ApiAccount): Account {
     bank: dto.bank,
     type: accountTypeFromApi[dto.type],
     balance: minorToMajor(dto.balanceMinor, dto.currency),
+    currency: dto.currency,
     syncStatus: dto.syncStatus,
     lastSyncedAt: dto.lastSyncedAt,
     color: accountColorFromApi[dto.color],

@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Patch } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiConflictResponse, ApiTags } from '@nestjs/swagger';
 
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { updateProfileSchema, type UpdateProfileDto } from './users.schemas.js';
@@ -16,6 +16,9 @@ export class UsersController {
     return this.users.getProfile(userId);
   }
 
+  @ApiConflictResponse({
+    description: 'The currency cannot change once financial data exists',
+  })
   @Patch()
   updateProfile(
     @CurrentUser('id') userId: string,

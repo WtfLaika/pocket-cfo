@@ -11,12 +11,22 @@
     "plugins": [
       "expo-router",
       [
+        "./plugins/with-splash-branding",
+        {
+          "image": "./assets/images/splash-branding.png"
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#050810",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 260,
-          "resizeMode": "contain"
+          "resizeMode": "contain",
+          "ios": {
+            "image": "./assets/images/splash-ios.png",
+            "enableFullScreenImage_legacy": true
+          }
         }
       ],
       [

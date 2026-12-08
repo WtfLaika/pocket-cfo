@@ -39,8 +39,8 @@ yarn-error.*
 example
 
 # generated native folders
-/ios
-/android
+/client/ios
+/client/android
 
 # Firebase configuration files
 google-services.json

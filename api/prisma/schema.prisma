@@ -1,0 +1,237 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Enums (mirror src/features/finance/types.ts in the mobile app) ───────────
+
+enum Currency {
+  USD
+  EUR
+  GBP
+  JPY
+}
+
+enum Locale {
+  en
+  es
+}
+
+enum AuthProvider {
+  GOOGLE
+}
+
+enum AccountType {
+  CHECKING
+  SAVINGS
+  CREDIT
+  INVESTMENT
+}
+
+enum AccountColor {
+  ACCENT
+  INFO
+  WARNING
+  BRAND
+}
+
+enum SyncStatus {
+  SYNCED
+  PENDING
+  FAILED
+}
+
+enum TransactionCategory {
+  GROCERIES
+  SUBSCRIPTIONS
+  INCOME
+  DINING
+  TRANSPORT
+  UTILITIES
+  SOFTWARE
+  HEALTH
+}
+
+enum TransactionSource {
+  MANUAL
+  SYNC
+}
+
+enum RecurringCadence {
+  MONTHLY
+}
+
+enum SyncDetail {
+  NEW_TRANSACTIONS
+  BALANCE_UPDATED
+  AWAITING
+  CONNECTION_ERROR
+}
+
+// ─── Identity ─────────────────────────────────────────────────────────────────
+
+model User {
+  id                    String    @id @default(uuid(7)) @db.Uuid
+  email                 String    @unique
+  /// Null for accounts created through an OAuth provider only.
+  passwordHash          String?
+  displayName           String
+  currency              Currency  @default(USD)
+  locale                Locale    @default(en)
+  onboardingCompletedAt DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  identities    AuthIdentity[]
+  refreshTokens RefreshToken[]
+  accounts      Account[]
+  transactions  Transaction[]
+  budgets       Budget[]
+  recurring     RecurringPayment[]
+  syncEvents    SyncEvent[]
+
+  @@map("users")
+}
+
+model AuthIdentity {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  userId    String       @db.Uuid
+  provider  AuthProvider
+  subject   String
+  email     String?
+  createdAt DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, subject])
+  @@index([userId])
+  @@map("auth_identities")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  /// All tokens descending from one login share a family so a reuse can revoke them together.
+  familyId  String    @db.Uuid
+  /// SHA-256 of the opaque token; the token itself is never stored.
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  revokedAt DateTime?
+  userAgent String?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+// ─── Finance ──────────────────────────────────────────────────────────────────
+
+/// All money columns are integer minor units (cents; yen for JPY). Never floats.
+model Account {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  userId        String       @db.Uuid
+  name          String
+  bank          String
+  type          AccountType
+  color         AccountColor @default(ACCENT)
+  balanceMinor  BigInt       @default(0)
+  currency      Currency
+  syncStatus    SyncStatus   @default(SYNCED)
+  lastSyncedAt  DateTime?
+  lastSyncError String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  syncEvents   SyncEvent[]
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Transaction {
+  id          String              @id @default(uuid(7)) @db.Uuid
+  userId      String              @db.Uuid
+  accountId   String              @db.Uuid
+  merchant    String
+  category    TransactionCategory
+  /// Negative for spending, positive for income.
+  amountMinor BigInt
+  occurredAt  DateTime
+  note        String?
+  isRecurring Boolean             @default(false)
+  source      TransactionSource   @default(MANUAL)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([userId, occurredAt(sort: Desc), id(sort: Desc)])
+  @@index([userId, category, occurredAt])
+  @@index([accountId])
+  @@map("transactions")
+}
+
+model Budget {
+  id         String              @id @default(uuid(7)) @db.Uuid
+  userId     String              @db.Uuid
+  category   TransactionCategory
+  limitMinor BigInt
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, category])
+  @@map("budgets")
+}
+
+model RecurringPayment {
+  id                  String              @id @default(uuid(7)) @db.Uuid
+  userId              String              @db.Uuid
+  merchant            String
+  category            TransactionCategory
+  amountMinor         BigInt
+  /// Set when the latest charge differs from the previous one.
+  previousAmountMinor BigInt?
+  cadence             RecurringCadence    @default(MONTHLY)
+  nextDate            DateTime
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, merchant])
+  @@index([userId, nextDate])
+  @@map("recurring_payments")
+}
+
+model SyncEvent {
+  id           String     @id @default(uuid(7)) @db.Uuid
+  userId       String     @db.Uuid
+  accountId    String     @db.Uuid
+  state        SyncStatus
+  detail       SyncDetail
+  count        Int?
+  errorMessage String?
+  createdAt    DateTime   @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([accountId, createdAt(sort: Desc)])
+  @@map("sync_events")
+}

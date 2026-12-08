@@ -1,0 +1,68 @@
+{
+  "expo": {
+    "name": "Pocket CFO",
+    "slug": "pocket-cfo",
+    "scheme": "pocketcfo",
+    "icon": "./assets/images/icon.png",
+    "userInterfaceStyle": "automatic",
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "./plugins/with-splash-branding",
+        {
+          "image": "./assets/images/splash-branding.png"
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#050810",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 260,
+          "resizeMode": "contain",
+          "ios": {
+            "image": "./assets/images/splash-ios.png",
+            "enableFullScreenImage_legacy": true
+          }
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow Pocket CFO to use Face ID to protect your financial data."
+        }
+      ],
+      "expo-secure-store",
+      "expo-sqlite",
+      "expo-dev-client",
+      "expo-localization"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "android": {
+      "package": "com.wtflaika1337.pocketcfo",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png",
+        "backgroundColor": "#050810"
+      },
+      "permissions": [
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "com.wtflaika1337.pocketcfo"
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "7f4a9887-39ff-489b-b595-11ae43c5be9b"
+      }
+    }
+  }
+}

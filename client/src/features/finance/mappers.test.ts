@@ -1,0 +1,86 @@
+import {
+  majorToMinor,
+  minorToMajor,
+  minutesSince,
+  toAccount,
+  toApiCategory,
+  toRecurring,
+  toTransaction,
+} from "./mappers";
+
+describe("money conversion", () => {
+  it("converts minor units using the currency exponent", () => {
+    expect(minorToMajor(-12743, "USD")).toBe(-127.43);
+    expect(minorToMajor(1500, "JPY")).toBe(1500);
+  });
+
+  it("rounds user input to whole minor units without float drift", () => {
+    expect(majorToMinor(19.99, "USD")).toBe(1999);
+    expect(majorToMinor(1.005, "USD")).toBe(101);
+    expect(majorToMinor(0.1 + 0.2, "USD")).toBe(30);
+    expect(majorToMinor(1234.4, "JPY")).toBe(1234);
+  });
+});
+
+describe("mappers", () => {
+  it("maps API enums to the app's labels", () => {
+    expect(toApiCategory("Groceries")).toBe("GROCERIES");
+    const account = toAccount({
+      id: "a",
+      name: "Checking",
+      bank: "Chase",
+      type: "CHECKING",
+      color: "BRAND",
+      balanceMinor: 842055,
+      currency: "USD",
+      syncStatus: "SYNCED",
+      lastSyncedAt: null,
+      lastSyncError: null,
+    });
+    expect(account).toMatchObject({ type: "Checking", color: "brand", balance: 8420.55 });
+  });
+
+  it("keeps the sign of a transaction and treats a missing note as undefined", () => {
+    const transaction = toTransaction(
+      {
+        id: "t",
+        accountId: "a",
+        merchant: "Netflix",
+        category: "SUBSCRIPTIONS",
+        amountMinor: -1549,
+        occurredAt: "2026-09-07T00:00:00.000Z",
+        note: null,
+        isRecurring: true,
+      },
+      "USD",
+    );
+    expect(transaction).toMatchObject({
+      category: "Subscriptions",
+      amount: -15.49,
+      note: undefined,
+      recurring: true,
+    });
+  });
+
+  it("only surfaces recurring price increases", () => {
+    const base = {
+      id: "r",
+      merchant: "Con Edison",
+      category: "UTILITIES" as const,
+      cadence: "MONTHLY",
+      amountMinor: 8420,
+      direction: "outflow" as const,
+      nextDate: "2026-10-04T00:00:00.000Z",
+    };
+    expect(toRecurring({ ...base, priceChangeMinor: 640 }, "USD").priceChange).toBe(6.4);
+    expect(toRecurring({ ...base, priceChangeMinor: -200 }, "USD").priceChange).toBeUndefined();
+    expect(toRecurring({ ...base, priceChangeMinor: null }, "USD").priceChange).toBeUndefined();
+  });
+
+  it("computes minutes since a timestamp", () => {
+    const now = Date.parse("2026-09-07T12:00:00Z");
+    expect(minutesSince("2026-09-07T11:58:00Z", now)).toBe(2);
+    expect(minutesSince(null, now)).toBeNull();
+    expect(minutesSince("2026-09-07T12:05:00Z", now)).toBe(0);
+  });
+});

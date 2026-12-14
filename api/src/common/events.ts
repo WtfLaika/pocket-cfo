@@ -13,3 +13,11 @@ export interface UserEvent<T = unknown> {
   userId: string;
   payload: T;
 }
+
+/**
+ * Not `DomainEvent`s, so they are never relayed to clients. The realtime gateway
+ * uses them to close that user's sockets: the account is gone, or every session
+ * was ended on purpose.
+ */
+export const USER_DELETED_EVENT = 'user.deleted';
+export const USER_SESSIONS_ENDED_EVENT = 'user.sessions-ended';

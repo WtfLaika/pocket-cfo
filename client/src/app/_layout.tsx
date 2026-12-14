@@ -70,6 +70,7 @@ export default function RootLayout() {
               <Stack.Protected guard={signedIn && onboarded}>
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="accounts" />
+                <Stack.Screen name="delete-account" />
                 <Stack.Screen name="export" />
                 <Stack.Screen name="recurring" />
                 <Stack.Screen name="sync" />

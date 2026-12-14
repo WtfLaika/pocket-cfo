@@ -13,22 +13,21 @@ jest.mock("expo-web-browser", () => ({ maybeCompleteAuthSession: jest.fn() }));
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
 const IOS_ID = "123-ios.apps.googleusercontent.com";
-const ANDROID_ID = "123-android.apps.googleusercontent.com";
 
 describe("Google native redirect", () => {
   beforeAll(() => {
     process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID = IOS_ID;
-    process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID = ANDROID_ID;
   });
 
   const build = () =>
     appConfig({ config: { scheme: "pocketcfo" } } as Parameters<typeof appConfig>[0]);
 
-  it("registers each platform's reversed client ID, keeping the app scheme", () => {
+  it("registers the iOS reversed client ID, keeping the app scheme", () => {
     const config = build();
     expect(config.scheme).toBe("pocketcfo");
     expect(config.ios?.scheme).toEqual(["com.googleusercontent.apps.123-ios"]);
-    expect(config.android?.scheme).toEqual(["com.googleusercontent.apps.123-android"]);
+    // Android signs in natively, so no Google redirect scheme is registered.
+    expect(config.android?.scheme).toBeUndefined();
   });
 
   it("redirects to a scheme the build registers", async () => {

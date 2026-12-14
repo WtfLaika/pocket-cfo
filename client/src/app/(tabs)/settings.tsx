@@ -24,6 +24,7 @@ export default function SettingsScreen() {
   const lock = useSecurityStore((state) => state.lock);
   const user = useAuthStore((state) => state.user);
   const signOut = useAuthStore((state) => state.signOut);
+  const signOutEverywhere = useAuthStore((state) => state.signOutEverywhere);
   const accountCount = useAccounts().data?.length ?? 0;
   const recurringCount = useRecurring().data?.length ?? 0;
   const syncItems = useSyncStatus().data?.items;
@@ -51,6 +52,23 @@ export default function SettingsScreen() {
     }
   };
   const handleSignOut = () => void signOut();
+  const handleSignOutEverywhere = () =>
+    Alert.alert(
+      t("settings.signOutEverywhereTitle"),
+      t("settings.signOutEverywhereBody"),
+      [
+        { text: t("common.cancel"), style: "cancel" },
+        {
+          text: t("settings.signOutEverywhereConfirm"),
+          style: "destructive",
+          onPress: () =>
+            void signOutEverywhere().catch(() =>
+              Alert.alert(t("settings.signOutEverywhereFailed")),
+            ),
+        },
+      ],
+    );
+  const handleDeleteAccountPress = () => router.push("/delete-account");
   const rows = [
     {
       id: "accounts",
@@ -179,6 +197,22 @@ export default function SettingsScreen() {
               className="min-h-[48px] items-center justify-center rounded-2xl border border-danger-500/30 bg-danger-500/10 pressed:opacity-70">
               <Text className="font-mono text-xs font-bold uppercase tracking-wide text-danger-500">
                 {t("settings.signOut")}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={handleSignOutEverywhere}
+              className="min-h-[48px] items-center justify-center rounded-2xl border border-dark-border bg-dark-surface pressed:bg-navy-800">
+              <Text className="font-mono text-xs font-bold uppercase tracking-wide text-dark-primary">
+                {t("settings.signOutEverywhere")}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={handleDeleteAccountPress}
+              className="min-h-[44px] items-center justify-center rounded-2xl pressed:opacity-70">
+              <Text className="text-sm text-danger-500">
+                {t("settings.deleteAccount")}
               </Text>
             </Pressable>
             <Text className="text-center text-xs text-dark-tertiary">

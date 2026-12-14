@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import * as LocalAuthentication from "expo-local-authentication";
 import * as SecureStore from "expo-secure-store";
 import { AppState, Text, type AppStateStatus } from "react-native";
@@ -107,5 +107,15 @@ describe("LockGate", () => {
     await act(() => useAuthStore.setState({ status: "signedIn" }));
 
     expect(screen.queryByText("lock.title")).toBeNull();
+  });
+
+  it("keeps the lock on when signing out from the lock screen", async () => {
+    useSecurityStore.setState({ enabled: true, locked: true });
+    await renderGate();
+
+    await fireEvent.press(screen.getByText("settings.signOut"));
+
+    expect(useAuthStore.getState().signOut).toHaveBeenCalledTimes(1);
+    expect(useSecurityStore.getState().enabled).toBe(true);
   });
 });

@@ -42,16 +42,49 @@ export const envSchema = z.object({
     .default('true')
     .transform((value) => value === 'true'),
 
+  /** Unset means on in development and test, off in production (see `validateEnv`). */
   SWAGGER_ENABLED: z
     .enum(['true', 'false'])
-    .default('true')
-    .transform((value) => value === 'true'),
+    .optional()
+    .transform((value) => (value === undefined ? undefined : value === 'true')),
   SYNC_CRON: z.string().default('*/15 * * * *'),
   /** Base delay of the exponential retry backoff for failed bank syncs. */
   SYNC_BACKOFF_MS: z.coerce.number().int().min(0).default(2000),
 });
 
-export type Env = z.infer<typeof envSchema>;
+type ParsedEnv = z.infer<typeof envSchema>;
+
+/** The parsed environment with every default applied. */
+export type Env = Omit<ParsedEnv, 'SWAGGER_ENABLED'> & {
+  SWAGGER_ENABLED: boolean;
+};
+
+/** Words that mark a secret as copied from an example or guessed. */
+const PLACEHOLDER_SECRET =
+  /change[-_ ]?me|changeit|replace[-_ ]?me|your[-_ ]?secret|example|placeholder|default|password|secret|12345/i;
+const MIN_DISTINCT_SECRET_CHARACTERS = 10;
+
+/** True for "abcabcabc…" and "abcabcab": a unit of up to 16 characters that fills the string. */
+function repeatsShortUnit(value: string): boolean {
+  for (let unit = 1; unit <= 16 && unit * 2 <= value.length; unit += 1) {
+    if (value.slice(unit) === value.slice(0, value.length - unit)) return true;
+  }
+  return false;
+}
+
+/** Why a signing secret is unfit for production, or null when it looks random. */
+export function weakSecretReason(secret: string): string | null {
+  if (PLACEHOLDER_SECRET.test(secret)) {
+    return 'it looks like a placeholder';
+  }
+  if (repeatsShortUnit(secret)) {
+    return 'it is a short value repeated';
+  }
+  if (new Set(secret).size < MIN_DISTINCT_SECRET_CHARACTERS) {
+    return 'it uses too few distinct characters';
+  }
+  return null;
+}
 
 export function validateEnv(config: Record<string, unknown>): Env {
   const parsed = envSchema.safeParse(config);
@@ -61,5 +94,21 @@ export function validateEnv(config: Record<string, unknown>): Env {
       .join('\n  ');
     throw new Error(`Invalid environment configuration:\n  ${issues}`);
   }
-  return parsed.data;
+
+  const production = parsed.data.NODE_ENV === 'production';
+  if (production) {
+    // The reason is named, the secret never is.
+    const weakness = weakSecretReason(parsed.data.JWT_ACCESS_SECRET);
+    if (weakness) {
+      throw new Error(
+        `Invalid environment configuration:\n  JWT_ACCESS_SECRET: ${weakness}. Generate one with: openssl rand -base64 48`,
+      );
+    }
+  }
+
+  return {
+    ...parsed.data,
+    // API docs describe every route, so they are opt-in in production.
+    SWAGGER_ENABLED: parsed.data.SWAGGER_ENABLED ?? !production,
+  };
 }

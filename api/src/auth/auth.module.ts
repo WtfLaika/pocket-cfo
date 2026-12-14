@@ -45,6 +45,6 @@ import { TokenService } from './token.service.js';
     { provide: GoogleIdTokenVerifier, useClass: GoogleAuthLibraryVerifier },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
   ],
-  exports: [TokenService],
+  exports: [AuthService, TokenService],
 })
 export class AuthModule {}

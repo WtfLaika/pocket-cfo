@@ -25,6 +25,8 @@ export type LoginDto = z.infer<typeof loginSchema>;
 
 export const googleLoginSchema = z.object({
   idToken: z.string().min(20),
+  /** Set by the sign-up screen. Sign-in alone answers 404 for an unknown user. */
+  createAccount: z.boolean().default(false),
 });
 export type GoogleLoginDto = z.infer<typeof googleLoginSchema>;
 

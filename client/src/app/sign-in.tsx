@@ -20,7 +20,9 @@ import {
   GoogleSignInButton,
   googleSignInEnabled,
 } from "@/features/auth/google";
+import { emailFromIdToken } from "@/features/auth/id-token";
 import { useAppColors } from "@/hooks/use-app-colors";
+import { ApiError } from "@/lib/api";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 12;
@@ -81,6 +83,23 @@ export default function SignInScreen() {
         : signIn(normalizedEmail, password),
     );
   };
+
+  // Signing in never creates an account. If Google has none for this person, move
+  // them to the sign-up form with their Google address filled in, where the same
+  // button creates one.
+  const handleGoogleToken = (idToken: string) =>
+    void run(async () => {
+      try {
+        await signInWithGoogle(idToken, registering);
+      } catch (cause) {
+        if (cause instanceof ApiError && cause.status === 404) {
+          setMode("register");
+          const googleEmail = emailFromIdToken(idToken);
+          if (googleEmail) setEmail(googleEmail);
+        }
+        throw cause;
+      }
+    });
 
   const toggleMode = () => {
     setError(null);
@@ -168,7 +187,9 @@ export default function SignInScreen() {
 
           <View className="gap-3">
             <PrimaryButton
-              title={registering ? t("auth.registerButton") : t("auth.signInButton")}
+              title={
+                registering ? t("auth.registerButton") : t("auth.signInButton")
+              }
               onPress={handleSubmit}
               disabled={submitting}
             />
@@ -178,9 +199,7 @@ export default function SignInScreen() {
                   {t("auth.or")}
                 </Text>
                 <GoogleSignInButton
-                  onIdToken={(idToken) =>
-                    void run(() => signInWithGoogle(idToken))
-                  }
+                  onIdToken={handleGoogleToken}
                   onError={() => setError(t("auth.googleFailed"))}
                 />
               </>
@@ -190,7 +209,9 @@ export default function SignInScreen() {
               onPress={toggleMode}
               className="min-h-[44px] items-center justify-center rounded-xl pressed:bg-navy-800">
               <Text className="text-sm text-dark-tertiary">
-                {registering ? t("auth.switchToSignIn") : t("auth.switchToRegister")}
+                {registering
+                  ? t("auth.switchToSignIn")
+                  : t("auth.switchToRegister")}
               </Text>
             </Pressable>
           </View>

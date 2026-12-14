@@ -123,8 +123,7 @@ export class TransactionsService {
     dto: UpdateTransactionDto,
   ): Promise<TransactionView> {
     const updated = await this.prisma.$transaction(async (tx) => {
-      const current = await tx.transaction.findFirst({ where: { id, userId } });
-      if (!current) throw new NotFoundException('Transaction not found');
+      const current = await this.lockTransaction(tx, userId, id);
 
       const nextAmount =
         dto.amountMinor !== undefined
@@ -139,8 +138,9 @@ export class TransactionsService {
         await this.assertAccountOwned(tx, userId, nextAccountId);
       }
 
-      const transaction = await tx.transaction.update({
-        where: { id },
+      // The row is locked and owned (see above); the owner stays in the write too.
+      await tx.transaction.updateMany({
+        where: { id, userId },
         data: {
           accountId: dto.accountId,
           merchant: dto.merchant,
@@ -151,26 +151,15 @@ export class TransactionsService {
           isRecurring: dto.isRecurring,
         },
       });
+      const transaction = await tx.transaction.findFirstOrThrow({
+        where: { id, userId },
+      });
 
       // Keep account balances in step with the ledger.
-      if (nextAccountId === current.accountId) {
-        const delta = nextAmount - current.amountMinor;
-        if (delta !== 0n) {
-          await tx.account.update({
-            where: { id: nextAccountId },
-            data: { balanceMinor: { increment: delta } },
-          });
-        }
-      } else {
-        await tx.account.update({
-          where: { id: current.accountId },
-          data: { balanceMinor: { decrement: current.amountMinor } },
-        });
-        await tx.account.update({
-          where: { id: nextAccountId },
-          data: { balanceMinor: { increment: nextAmount } },
-        });
-      }
+      await this.adjustBalances(tx, [
+        { accountId: current.accountId, delta: -current.amountMinor },
+        { accountId: nextAccountId, delta: nextAmount },
+      ]);
       return transaction;
     });
 
@@ -181,15 +170,59 @@ export class TransactionsService {
 
   async remove(userId: string, id: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
-      const current = await tx.transaction.findFirst({ where: { id, userId } });
-      if (!current) throw new NotFoundException('Transaction not found');
-      await tx.transaction.delete({ where: { id } });
-      await tx.account.update({
-        where: { id: current.accountId },
-        data: { balanceMinor: { decrement: current.amountMinor } },
-      });
+      const current = await this.lockTransaction(tx, userId, id);
+      await tx.transaction.deleteMany({ where: { id, userId } });
+      await this.adjustBalances(tx, [
+        { accountId: current.accountId, delta: -current.amountMinor },
+      ]);
     });
     this.publish(DomainEvent.TransactionDeleted, userId, { id });
+  }
+
+  /**
+   * Locks the transaction row until the surrounding database transaction ends.
+   * Balances are adjusted by the difference from the stored amount, so two edits
+   * that both read the old amount would each add their own difference and the
+   * balance would drift. The second writer waits here and then reads the amount
+   * the first one stored.
+   */
+  private async lockTransaction(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    id: string,
+  ) {
+    // Prisma has no query option for row locks.
+    await tx.$queryRaw`
+      SELECT id FROM transactions
+      WHERE id = ${id}::uuid AND "userId" = ${userId}::uuid
+      FOR UPDATE`;
+    const current = await tx.transaction.findFirst({ where: { id, userId } });
+    if (!current) throw new NotFoundException('Transaction not found');
+    return current;
+  }
+
+  /**
+   * Applies balance changes in a fixed account order. Two requests that move
+   * money between the same accounts in opposite directions would otherwise lock
+   * them in opposite orders and deadlock.
+   */
+  private async adjustBalances(
+    tx: Prisma.TransactionClient,
+    changes: { accountId: string; delta: bigint }[],
+  ) {
+    const byAccount = new Map<string, bigint>();
+    for (const { accountId, delta } of changes) {
+      byAccount.set(accountId, (byAccount.get(accountId) ?? 0n) + delta);
+    }
+    for (const [accountId, delta] of [...byAccount].sort(([a], [b]) =>
+      a < b ? -1 : 1,
+    )) {
+      if (delta === 0n) continue;
+      await tx.account.update({
+        where: { id: accountId },
+        data: { balanceMinor: { increment: delta } },
+      });
+    }
   }
 
   private async assertAccountOwned(

@@ -3,6 +3,8 @@ import { AppState } from "react-native";
 import { focusManager, onlineManager, QueryClient } from "@tanstack/react-query";
 
 import { ApiError } from "./api/http";
+import { deleteExportFiles } from "./export-files";
+import { clearCachedProfile } from "./profile-cache";
 import { queryPersister } from "./query-persister";
 
 export const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -34,8 +36,20 @@ focusManager.setEventListener((handleFocus) => {
   return () => subscription.remove();
 });
 
-/** Wipes every cached byte of the previous user (memory and disk). */
+/**
+ * Wipes every cached byte of the previous user: query data in memory and on
+ * disk, the saved profile, and the unencrypted CSV/PDF exports in the cache
+ * directory.
+ */
 export async function clearUserData() {
   queryClient.clear();
-  await queryPersister.removeClient();
+  // Never throws, so a file that cannot be deleted does not skip the cache wipe.
+  deleteExportFiles();
+  // Both are attempted even if one fails, then the first failure is reported.
+  const results = await Promise.allSettled([
+    clearCachedProfile(),
+    queryPersister.removeClient(),
+  ]);
+  const failed = results.find((result) => result.status === "rejected");
+  if (failed) throw failed.reason;
 }

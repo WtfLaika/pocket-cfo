@@ -105,6 +105,78 @@ describe('finance (e2e)', () => {
       expect(accounts.find((a) => a.id === to.id)?.balanceMinor).toBe(-2_000);
     });
 
+    it('keeps the balance exact when the same transaction is edited at once', async () => {
+      const { auth } = await registerUser(ctx);
+      const account = await createAccount(ctx, auth, { balanceMinor: 100_000 });
+      const created = await request(server())
+        .post('/v1/transactions')
+        .set(auth)
+        .send({
+          accountId: account.id,
+          merchant: 'Rent',
+          category: 'UTILITIES',
+          amountMinor: -1_000,
+        })
+        .expect(201);
+
+      // Each edit sets a different amount; whichever is stored last must be the
+      // one the balance reflects.
+      const edits = Array.from({ length: 12 }, (_, index) => -2_000 - index * 100);
+      await Promise.all(
+        edits.map((amountMinor) =>
+          request(server())
+            .patch(`/v1/transactions/${created.body.id}`)
+            .set(auth)
+            .send({ amountMinor })
+            .expect(200),
+        ),
+      );
+
+      const stored = await request(server())
+        .get(`/v1/transactions/${created.body.id}`)
+        .set(auth)
+        .expect(200);
+      const balance = await request(server())
+        .get(`/v1/accounts/${account.id}`)
+        .set(auth)
+        .expect(200);
+      expect(balance.body.balanceMinor).toBe(100_000 + stored.body.amountMinor);
+    });
+
+    it('stays consistent when edits and a delete of one transaction race', async () => {
+      const { auth } = await registerUser(ctx);
+      const account = await createAccount(ctx, auth, { balanceMinor: 100_000 });
+      const created = await request(server())
+        .post('/v1/transactions')
+        .set(auth)
+        .send({
+          accountId: account.id,
+          merchant: 'Gym',
+          category: 'HEALTH',
+          amountMinor: -1_000,
+        })
+        .expect(201);
+
+      const path = `/v1/transactions/${created.body.id}`;
+      const results = await Promise.all([
+        request(server()).patch(path).set(auth).send({ amountMinor: -5_000 }),
+        request(server()).patch(path).set(auth).send({ amountMinor: -7_000 }),
+        request(server()).delete(path).set(auth),
+        request(server()).patch(path).set(auth).send({ amountMinor: -9_000 }),
+      ]);
+      // A request that lost to the delete sees a missing transaction, nothing else.
+      for (const { status } of results) expect([200, 204, 404]).toContain(status);
+
+      const stillThere = await request(server()).get(path).set(auth);
+      const balance = await request(server())
+        .get(`/v1/accounts/${account.id}`)
+        .set(auth)
+        .expect(200);
+      expect(balance.body.balanceMinor).toBe(
+        100_000 + (stillThere.status === 200 ? stillThere.body.amountMinor : 0),
+      );
+    });
+
     it('validates input', async () => {
       const { auth } = await registerUser(ctx);
       const account = await createAccount(ctx, auth);

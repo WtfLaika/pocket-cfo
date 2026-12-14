@@ -19,7 +19,6 @@ const messageKeys = {
 function LockScreen() {
   const { t } = useTranslation();
   const unlock = useSecurityStore((state) => state.unlock);
-  const setEnabled = useSecurityStore((state) => state.setEnabled);
   const signOut = useAuthStore((state) => state.signOut);
   const [unlocking, setUnlocking] = useState(false);
   const [outcome, setOutcome] = useState<AuthOutcome | null>(null);
@@ -42,11 +41,9 @@ function LockScreen() {
     if (result === "success") unlock();
   };
 
-  // The only other way out: end the session, so a password is needed to return.
-  const handleSignOut = () => {
-    setEnabled(false);
-    void signOut();
-  };
+  // The only other way out: end the session. The lock stays on, so signing back
+  // in with Google (see `signInWithGoogle`) still needs the device check.
+  const handleSignOut = () => void signOut();
 
   const message = unlocking
     ? t("lock.waiting")
@@ -119,7 +116,7 @@ export function LockGate({ children }: { children: ReactNode }) {
     return () => subscription.remove();
   }, [lock]);
 
-  // Whoever signs in next proves who they are with their credentials.
+  // A password proves who is signing in next. Google may not, so it locks again.
   useEffect(() => {
     if (status === "signedOut") unlock();
   }, [status, unlock]);

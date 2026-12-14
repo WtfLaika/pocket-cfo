@@ -1,7 +1,7 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
 /**
- * A native Google client redirects to its reversed ID
+ * The iOS Google client redirects to its reversed ID
  * (com.googleusercontent.apps.<id>), so the build has to register that scheme or
  * the callback never reaches the app. Mirrors `features/auth/google.tsx`.
  */
@@ -19,9 +19,8 @@ export default function appConfig({ config }: ConfigContext): ExpoConfig {
       ...config.ios,
       scheme: googleSchemes(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID),
     },
-    android: {
-      ...config.android,
-      scheme: googleSchemes(process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID),
-    },
+    // Android signs in with Google's native account picker, so it registers no
+    // Google redirect scheme.
+    android: config.android,
   };
 }

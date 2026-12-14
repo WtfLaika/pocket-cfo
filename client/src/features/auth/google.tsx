@@ -1,16 +1,18 @@
 import * as AuthSession from "expo-auth-session";
 import * as WebBrowser from "expo-web-browser";
-import { useEffect } from "react";
-import { Platform, Pressable, Text } from "react-native";
-import { useTranslation } from "react-i18next";
+import { useEffect, useRef } from "react";
+import { Platform } from "react-native";
+
+import { GoogleButton } from "@/features/auth/google-button";
 
 WebBrowser.maybeCompleteAuthSession();
 
 const GOOGLE_ISSUER = "https://accounts.google.com";
 
+// iOS and web only. Android uses `google.android.tsx`: Google rejects a
+// custom-scheme browser redirect from an Android client.
 const clientId = Platform.select({
   ios: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
-  android: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
   default: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
 });
 
@@ -26,6 +28,9 @@ const nativeRedirect = clientId
 type Props = {
   onIdToken: (idToken: string) => void;
   onError: () => void;
+  label?: string;
+  /** Stops a second tap while the caller is busy with the first token. */
+  disabled?: boolean;
 };
 
 /**
@@ -33,8 +38,12 @@ type Props = {
  * to the API (`POST /v1/auth/google`), which verifies it and issues its own tokens.
  * Only mount this when `googleSignInEnabled` (hooks need a client ID).
  */
-export function GoogleSignInButton({ onIdToken, onError }: Props) {
-  const { t } = useTranslation();
+export function GoogleSignInButton({
+  onIdToken,
+  onError,
+  label,
+  disabled,
+}: Props) {
   const discovery = AuthSession.useAutoDiscovery(GOOGLE_ISSUER);
   const redirectUri = AuthSession.makeRedirectUri({ native: nativeRedirect });
   const [request, response, promptAsync] = AuthSession.useAuthRequest(
@@ -47,15 +56,23 @@ export function GoogleSignInButton({ onIdToken, onError }: Props) {
     discovery,
   );
 
+  const exchangedCode = useRef<string | null>(null);
+
   useEffect(() => {
     if (!response) return;
     if (response.type === "error") return onError();
     if (response.type !== "success" || !request || !discovery) return;
 
+    // A code is single-use. Re-running this effect (Fast Refresh keeps `response`
+    // but rebuilds the PKCE request) must not send it a second time.
+    const code = response.params.code ?? "";
+    if (!code || exchangedCode.current === code) return;
+    exchangedCode.current = code;
+
     AuthSession.exchangeCodeAsync(
       {
         clientId: clientId ?? "",
-        code: response.params.code ?? "",
+        code,
         redirectUri,
         extraParams: request.codeVerifier
           ? { code_verifier: request.codeVerifier }
@@ -63,23 +80,20 @@ export function GoogleSignInButton({ onIdToken, onError }: Props) {
       },
       discovery,
     )
-      .then((tokens) =>
-        tokens.idToken ? onIdToken(tokens.idToken) : onError(),
-      )
+      .then((tokens) => {
+        if (tokens.idToken) onIdToken(tokens.idToken);
+        else onError();
+      })
       .catch(onError);
     // `response` identifies one completed attempt; other deps are stable for it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [response]);
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      disabled={!request}
+    <GoogleButton
+      label={label}
+      disabled={!request || disabled === true}
       onPress={() => void promptAsync()}
-      className="min-h-[52px] items-center justify-center rounded-2xl border border-dark-border bg-dark-surface px-4 pressed:bg-navy-800">
-      <Text className="font-mono text-xs font-bold tracking-wide text-dark-primary">
-        {t("auth.continueWithGoogle")}
-      </Text>
-    </Pressable>
+    />
   );
 }

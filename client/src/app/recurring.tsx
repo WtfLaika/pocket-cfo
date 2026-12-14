@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { LoadState } from "@/components/load-state";
 import { edges } from "@/constants/theme";
 import { formatShortDate } from "@/features/finance/format";
 import { useRecurring, useRefresh } from "@/features/finance/queries";
@@ -13,9 +14,10 @@ export default function RecurringScreen() {
   const { t, i18n } = useTranslation();
   const { formatMoney } = useMoneyFormatter();
   const locale = i18n.resolvedLanguage ?? i18n.language;
-  const recurringPayments = useRecurring().data ?? [];
+  const { data, isError, isPaused, refetch } = useRecurring();
   const { refreshing, onRefresh } = useRefresh();
   const handleBack = () => router.back();
+  const retry = () => void refetch();
 
   return (
     <SafeAreaView edges={edges} className="flex-1 bg-bg">
@@ -36,44 +38,55 @@ export default function RecurringScreen() {
           {t("recurring.description")}
         </Text>
       </View>
-      <FlashList
-        data={recurringPayments}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <View className="rounded-2xl border border-dark-border bg-dark-surface p-4">
-            <View className="flex-row items-center">
-              <View className="flex-1">
-                <Text className="text-sm font-semibold text-dark-primary">
-                  {item.merchant}
-                </Text>
-                <Text className="mt-1 text-xs text-dark-tertiary">
-                  {t("recurring.monthly")} · {t("recurring.next", {
-                    date: formatShortDate(item.nextDate, locale),
-                  })}
+      {data ? (
+        <FlashList
+          data={data}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <View className="rounded-2xl border border-dark-border bg-dark-surface p-4">
+              <View className="flex-row items-center">
+                <View className="flex-1">
+                  <Text className="text-sm font-semibold text-dark-primary">
+                    {item.merchant}
+                  </Text>
+                  <Text className="mt-1 text-xs text-dark-tertiary">
+                    {t("recurring.monthly")} · {t("recurring.next", {
+                      date: formatShortDate(item.nextDate, locale),
+                    })}
+                  </Text>
+                </View>
+                <Text
+                  className={`font-mono text-sm font-bold ${item.direction === "inflow" ? "text-accent-500" : "text-dark-primary"}`}>
+                  {formatMoney(item.amount)}
                 </Text>
               </View>
-              <Text
-                className={`font-mono text-sm font-bold ${item.direction === "inflow" ? "text-accent-500" : "text-dark-primary"}`}>
-                {formatMoney(item.amount)}
-              </Text>
+              {item.priceChange ? (
+                <View className="mt-4 rounded-xl bg-warning-500/10 px-3 py-2">
+                  <Text className="font-mono text-[11px] font-bold text-warning-500">
+                    {t("recurring.priceUp", {
+                      amount: formatMoney(item.priceChange),
+                    })}
+                  </Text>
+                </View>
+              ) : null}
             </View>
-            {item.priceChange ? (
-              <View className="mt-4 rounded-xl bg-warning-500/10 px-3 py-2">
-                <Text className="font-mono text-[11px] font-bold text-warning-500">
-                  {t("recurring.priceUp", {
-                    amount: formatMoney(item.priceChange),
-                  })}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-        )}
-        ItemSeparatorComponent={() => <View className="h-3" />}
-        refreshing={refreshing}
-        onRefresh={() => void onRefresh()}
-        className="flex-1"
-        contentContainerClassName="px-5 pb-8"
-      />
+          )}
+          ItemSeparatorComponent={() => <View className="h-3" />}
+          ListEmptyComponent={
+            <Text className="px-2 py-8 text-center text-sm text-dark-tertiary">
+              {t("recurring.empty")}
+            </Text>
+          }
+          refreshing={refreshing}
+          onRefresh={() => void onRefresh()}
+          className="flex-1"
+          contentContainerClassName="px-5 pb-8"
+        />
+      ) : (
+        <View className="px-5">
+          <LoadState failed={isError || isPaused} onRetry={retry} />
+        </View>
+      )}
     </SafeAreaView>
   );
 }

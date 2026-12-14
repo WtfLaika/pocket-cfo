@@ -25,13 +25,26 @@ export function register(input: {
   });
 }
 
-export function loginWithGoogle(idToken: string) {
+/** Without `createAccount`, an unknown Google user is refused with a 404. */
+export function loginWithGoogle(idToken: string, createAccount = false) {
   return http.request("/v1/auth/google", {
     method: "POST",
-    body: { idToken },
+    body: { idToken, createAccount },
     auth: false,
     schema: authResultSchema,
   });
+}
+
+/** Proof that it is really the owner: their password, or a fresh Google ID token. */
+export type DeleteAccountProof = { password: string } | { idToken: string };
+
+export function deleteAccount(proof: DeleteAccountProof) {
+  return http.request("/v1/me", { method: "DELETE", body: proof });
+}
+
+/** Ends every session of the user, on every device, this one included. */
+export function signOutEverywhere() {
+  return http.request("/v1/me/sessions", { method: "DELETE" });
 }
 
 export function logout(refreshToken: string) {

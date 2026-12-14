@@ -1,6 +1,8 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 
@@ -63,8 +65,14 @@ export class AuthService {
     };
   }
 
+  /**
+   * Signing in never creates an account on its own: an unknown Google user gets
+   * a 404 so the app can send them to "create account". The sign-up screen
+   * passes `createAccount` once they choose to register.
+   */
   async loginWithGoogle(
     idToken: string,
+    createAccount: boolean,
     userAgent?: string,
   ): Promise<AuthResult> {
     const identity = await this.google.verify(idToken);
@@ -81,10 +89,22 @@ export class AuthService {
       const sameEmail = await this.prisma.user.findUnique({
         where: { email: identity.email },
       });
-      // Linking by email is only safe when Google vouches for the address;
-      // otherwise an attacker could pre-register a victim's email.
+      // Linking by email is only safe when Google vouches for the address.
       if (sameEmail && !identity.emailVerified) {
         throw new UnauthorizedException('Google email is not verified');
+      }
+      if (!sameEmail && !createAccount) {
+        throw new NotFoundException(
+          'No account for this Google user. Create an account first.',
+        );
+      }
+      // Registration does not verify addresses, so the password on this account
+      // may have been set by someone other than the mailbox owner. Google has now
+      // vouched for the owner, so the account is theirs: end every session it
+      // already has, which cuts off anyone who registered it first. This runs
+      // before the link so a failure here is retried by the next sign-in.
+      if (sameEmail?.passwordHash) {
+        await this.tokens.revokeAll(sameEmail.id);
       }
       user = await this.prisma.$transaction(async (tx) => {
         const owner =
@@ -125,5 +145,41 @@ export class AuthService {
 
   logout(refreshToken: string): Promise<void> {
     return this.tokens.revoke(refreshToken);
+  }
+
+  /**
+   * Asks a signed-in caller to prove who they are again before something that
+   * cannot be undone. Either proof works: the account's password, or a fresh
+   * Google ID token for the Google identity linked to this very account.
+   * Answers 403, not 401: the client treats a 401 as an expired session.
+   */
+  async confirmIdentity(
+    userId: string,
+    proof: { password?: string; idToken?: string },
+  ): Promise<void> {
+    if (proof.password !== undefined) {
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { passwordHash: true },
+      });
+      // Verified even without a hash, so timing does not reveal the account type.
+      if (await this.passwords.verify(user?.passwordHash ?? null, proof.password))
+        return;
+    }
+    if (proof.idToken !== undefined) {
+      const identity = await this.google
+        .verify(proof.idToken)
+        .catch(() => null);
+      if (identity) {
+        const linked = await this.prisma.authIdentity.findUnique({
+          where: {
+            provider_subject: { provider: 'GOOGLE', subject: identity.subject },
+          },
+          select: { userId: true },
+        });
+        if (linked?.userId === userId) return;
+      }
+    }
+    throw new ForbiddenException('Could not confirm your identity');
   }
 }

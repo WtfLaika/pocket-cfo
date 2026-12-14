@@ -11,6 +11,8 @@ import type { Server, Socket } from 'socket.io';
 import { TokenService } from '../auth/token.service.js';
 import {
   DomainEvent,
+  USER_DELETED_EVENT,
+  USER_SESSIONS_ENDED_EVENT,
   type DomainEventName,
   type UserEvent,
 } from '../common/events.js';
@@ -71,8 +73,15 @@ export class RealtimeGateway
       this.listeners.set(name, listener);
       this.events.on(name, listener);
     }
+    this.events.on(USER_DELETED_EVENT, this.closeUserSockets);
+    this.events.on(USER_SESSIONS_ENDED_EVENT, this.closeUserSockets);
     this.logger.log('Realtime gateway ready');
   }
+
+  /** A deleted account, or one signed out everywhere, must not keep listening until its token expires. */
+  private readonly closeUserSockets = (userId: string) => {
+    this.server.in(userRoom(userId)).disconnectSockets(true);
+  };
 
   handleConnection(socket: Socket) {
     // Authorization lasts only as long as the token that opened the connection.
@@ -88,5 +97,7 @@ export class RealtimeGateway
     for (const [name, listener] of this.listeners)
       this.events.off(name, listener);
     this.listeners.clear();
+    this.events.off(USER_DELETED_EVENT, this.closeUserSockets);
+    this.events.off(USER_SESSIONS_ENDED_EVENT, this.closeUserSockets);
   }
 }

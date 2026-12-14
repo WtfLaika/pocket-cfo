@@ -10,6 +10,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 
 import { Public } from '../common/decorators/public.decorator.js';
+import { CREDENTIAL_THROTTLE } from '../common/throttle.js';
 import {
   googleLoginSchema,
   loginSchema,
@@ -21,9 +22,6 @@ import {
   type RegisterDto,
 } from './auth.schemas.js';
 import { AuthService } from './auth.service.js';
-
-/** Credential endpoints: stricter per-IP limit than the global default. */
-const CREDENTIAL_THROTTLE = { default: { limit: 10, ttl: 60_000 } };
 
 /**
  * Refresh tokens are long random values, so guessing them is not the risk it is
@@ -64,7 +62,7 @@ export class AuthController {
     @Body({ schema: googleLoginSchema }) dto: GoogleLoginDto,
     @Headers('user-agent') userAgent?: string,
   ) {
-    return this.auth.loginWithGoogle(dto.idToken, userAgent);
+    return this.auth.loginWithGoogle(dto.idToken, dto.createAccount, userAgent);
   }
 
   @Throttle(REFRESH_THROTTLE)

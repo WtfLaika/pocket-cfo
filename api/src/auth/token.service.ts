@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 
 import type { Env } from '../config/env.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 export interface TokenPair {
@@ -16,6 +17,8 @@ export interface TokenPair {
 
 interface AccessClaims {
   sub: string;
+  /** The user's `sessionsVersion` when the token was issued; absent on tokens from before it existed. */
+  ver?: number;
   /** Expiry in seconds since the epoch. */
   exp: number;
 }
@@ -41,8 +44,14 @@ export class TokenService {
   }
 
   /** Starts a new refresh-token family (a fresh login). */
-  issue(userId: string, userAgent?: string): Promise<TokenPair> {
-    return this.issuePair(this.prisma, userId, randomUUID(), userAgent);
+  async issue(userId: string, userAgent?: string): Promise<TokenPair> {
+    return this.prisma.$transaction(async (tx) => {
+      // Shared lock, like a rotation: a sign-out everywhere in flight finishes
+      // first, so this login cannot slip a session in behind it.
+      const version = await this.lockUserSessions(tx, userId, 'share');
+      if (version === undefined) throw new UnauthorizedException();
+      return this.issuePair(tx, userId, version, randomUUID(), userAgent);
+    });
   }
 
   /**
@@ -62,6 +71,13 @@ export class TokenService {
       if (!stored || stored.expiresAt <= now)
         return { status: 'invalid' as const };
 
+      // Wait for any "sign out everywhere" in flight. Without this, revokeAll
+      // could sweep the user's tokens between our claim and the insert of the
+      // new token below, and that new token would outlive the revocation. The
+      // claim that follows runs after the lock, so it sees the revocation.
+      const version = await this.lockUserSessions(tx, stored.userId, 'share');
+      if (version === undefined) return { status: 'invalid' as const };
+
       // Atomic claim: only one concurrent caller can flip usedAt from null.
       const claimed = await tx.refreshToken.updateMany({
         where: { id: stored.id, usedAt: null, revokedAt: null },
@@ -78,6 +94,7 @@ export class TokenService {
       const tokens = await this.issuePair(
         tx,
         stored.userId,
+        version,
         stored.familyId,
         userAgent,
       );
@@ -102,17 +119,54 @@ export class TokenService {
     });
   }
 
+  /**
+   * Ends every session of the user, on all devices: each refresh token, whether
+   * it has been used or not, stops working, and so does every access token
+   * issued so far (the user's `sessionsVersion` moves on).
+   */
+  async revokeAll(userId: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      // Exclusive lock: waits for rotations in flight (they hold it shared and
+      // commit their new token first) and makes later ones wait until this
+      // revocation is committed, so no token can be issued behind its back.
+      await this.lockUserSessions(tx, userId, 'update');
+      await tx.user.update({
+        where: { id: userId },
+        data: { sessionsVersion: { increment: 1 } },
+      });
+      await tx.refreshToken.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    });
+  }
+
+  /**
+   * Checks the signature and expiry, then that the account still exists and has
+   * not signed out everywhere since the token was issued. That is one primary-key
+   * read per authenticated request and socket handshake; it is what lets a
+   * deletion or a sign-out cut off the 15-minute access token.
+   */
   async verifyAccessToken(
     token: string,
   ): Promise<{ userId: string; expiresAt: Date }> {
+    let claims: AccessClaims;
     try {
-      const claims = await this.jwt.verifyAsync<AccessClaims>(token);
+      claims = await this.jwt.verifyAsync<AccessClaims>(token);
       if (!claims.sub) throw new Error('missing subject');
       if (!claims.exp) throw new Error('missing expiry');
-      return { userId: claims.sub, expiresAt: new Date(claims.exp * 1000) };
     } catch {
       throw new UnauthorizedException('Invalid or expired access token');
     }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: claims.sub },
+      select: { sessionsVersion: true },
+    });
+    if (!user || user.sessionsVersion !== (claims.ver ?? 0)) {
+      throw new UnauthorizedException('Invalid or expired access token');
+    }
+    return { userId: claims.sub, expiresAt: new Date(claims.exp * 1000) };
   }
 
   async deleteExpired(): Promise<number> {
@@ -122,9 +176,31 @@ export class TokenService {
     return count;
   }
 
-  private async issuePair(
-    db: Pick<PrismaService, 'refreshToken'>,
+  /**
+   * Serializes token issuing against revokeAll on the user's row: rotations and
+   * logins share the lock and so do not block each other, revokeAll takes it
+   * exclusively. Returns the user's `sessionsVersion`, or undefined when the
+   * account no longer exists.
+   */
+  private async lockUserSessions(
+    tx: Prisma.TransactionClient,
     userId: string,
+    mode: 'share' | 'update',
+  ): Promise<number | undefined> {
+    // Prisma has no query option for row locks.
+    const rows =
+      mode === 'update'
+        ? await tx.$queryRaw<{ sessionsVersion: number }[]>`
+            SELECT "sessionsVersion" FROM users WHERE id = ${userId}::uuid FOR UPDATE`
+        : await tx.$queryRaw<{ sessionsVersion: number }[]>`
+            SELECT "sessionsVersion" FROM users WHERE id = ${userId}::uuid FOR SHARE`;
+    return rows[0]?.sessionsVersion;
+  }
+
+  private async issuePair(
+    db: Pick<Prisma.TransactionClient, 'refreshToken'>,
+    userId: string,
+    sessionsVersion: number,
     familyId: string,
     userAgent?: string,
   ): Promise<TokenPair> {
@@ -139,7 +215,10 @@ export class TokenService {
       },
     });
 
-    const accessToken = await this.jwt.signAsync({ sub: userId });
+    const accessToken = await this.jwt.signAsync({
+      sub: userId,
+      ver: sessionsVersion,
+    });
     const decoded = this.jwt.decode<{ iat: number; exp: number }>(accessToken);
     return { accessToken, refreshToken, expiresIn: decoded.exp - decoded.iat };
   }

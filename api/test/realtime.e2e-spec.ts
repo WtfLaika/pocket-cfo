@@ -1,6 +1,7 @@
 import type { AddressInfo } from 'node:net';
 
 import { JwtService } from '@nestjs/jwt';
+import request from 'supertest';
 import { io, type Socket } from 'socket.io-client';
 
 import { createTestApp, registerUser, type TestContext } from './helpers.js';
@@ -29,7 +30,7 @@ describe('realtime authorization (e2e)', () => {
   };
 
   const next = (socket: Socket, event: string) =>
-    new Promise<string>((resolve) => socket.once(event, resolve));
+    new Promise<unknown>((resolve) => socket.once(event, resolve));
 
   it('disconnects when the access token expires and refuses it afterwards', async () => {
     const user = await registerUser(ctx);
@@ -44,6 +45,47 @@ describe('realtime authorization (e2e)', () => {
     const retry = connect(token);
     const error = (await next(retry, 'connect_error')) as unknown as Error;
     expect(error.message).toBe('unauthorized');
+  }, 10_000);
+
+  it('closes the sockets of an account that is deleted', async () => {
+    const user = await registerUser(ctx);
+    const socket = connect(user.accessToken);
+    await next(socket, 'connect');
+    const closed = next(socket, 'disconnect');
+
+    await request(ctx.app.getHttpServer())
+      .delete('/v1/me')
+      .set(user.auth)
+      .send({ password: 'correct-horse-battery' })
+      .expect(204);
+
+    expect(await closed).toBe('io server disconnect');
+
+    // The token has not expired, but the account is gone: no way back in.
+    const retry = connect(user.accessToken);
+    expect(await next(retry, 'connect_error')).toMatchObject({
+      message: 'unauthorized',
+    });
+  }, 10_000);
+
+  it('closes the sockets of an account that signs out everywhere', async () => {
+    const user = await registerUser(ctx);
+    const socket = connect(user.accessToken);
+    await next(socket, 'connect');
+    const closed = next(socket, 'disconnect');
+
+    await request(ctx.app.getHttpServer())
+      .delete('/v1/me/sessions')
+      .set(user.auth)
+      .expect(204);
+
+    expect(await closed).toBe('io server disconnect');
+
+    // The token has not expired, but it predates the sign-out: no way back in.
+    const retry = connect(user.accessToken);
+    expect(await next(retry, 'connect_error')).toMatchObject({
+      message: 'unauthorized',
+    });
   }, 10_000);
 
   it('stays connected while the access token is valid', async () => {

@@ -30,10 +30,11 @@ export const resources = {
         passwordTooShort: "Use at least 12 characters.",
         nameRequired: "Tell us what to call you.",
         invalidCredentials: "Email or password is incorrect.",
-        emailTaken: "An account with this email already exists.",
+        emailTaken: "An account with this email already exists. Sign in the way you created it.",
         tooManyAttempts: "Too many attempts. Wait a minute and try again.",
         networkError: "Cannot reach the server. Check your connection.",
         googleFailed: "Google sign-in failed. Try again.",
+        googleNotRegistered: "No account found for this Google account. Create one to continue.",
         genericError: "Something went wrong. Try again.",
         unreachableTitle: "Can't reach Pocket CFO",
         unreachableBody:
@@ -46,7 +47,30 @@ export const resources = {
         insights: "Insights",
         settings: "Settings",
       },
+      deleteAccount: {
+        title: "Delete account",
+        warning:
+          "This permanently deletes your account and everything in it: accounts, transactions, budgets and recurring payments. It cannot be undone.",
+        confirmHint: "Confirm it's you to continue.",
+        passwordRequired: "Enter your password to confirm.",
+        submit: "DELETE MY ACCOUNT",
+        working: "DELETING…",
+        alertTitle: "Delete your account?",
+        alertBody: "All your data will be erased for good. This cannot be undone.",
+        alertAction: "Delete",
+        wrongConfirmation:
+          "That did not match your account. Check your password and try again.",
+        failed: "Could not delete your account. Try again.",
+      },
       settings: {
+        deleteAccount: "Delete account",
+        signOutEverywhere: "Sign out of all devices",
+        signOutEverywhereTitle: "Sign out of all devices?",
+        signOutEverywhereBody:
+          "Every device signed in to your account, including this one, will have to sign in again.",
+        signOutEverywhereConfirm: "Sign out",
+        signOutEverywhereFailed:
+          "Could not sign out of your other devices. Check your connection and try again.",
         language: "Language",
         preferences: "Preferences",
         workspace: "Workspace",
@@ -99,6 +123,7 @@ export const resources = {
         JPY: "Japanese Yen",
       },
       dashboard: {
+        noTransactions: "No transactions yet.",
         goodMorning: "Good morning, {{name}}",
         goodAfternoon: "Good afternoon, {{name}}",
         goodEvening: "Good evening, {{name}}",
@@ -151,6 +176,7 @@ export const resources = {
         spendingTrend: "Spending trend",
         topCategories: "Top categories",
         noSpending: "No spending in this period.",
+        noActivity: "No activity in the last 30 days.",
       },
       onboarding: {
         stepOf: "Step {{step}} of {{total}}",
@@ -220,6 +246,7 @@ export const resources = {
         monthly: "Monthly",
         next: "Next {{date}}",
         priceUp: "PRICE UP {{amount}} THIS CYCLE",
+        empty: "No recurring payments yet.",
       },
       sync: {
         title: "Sync feed",
@@ -313,10 +340,11 @@ export const resources = {
         passwordTooShort: "Usa al menos 12 caracteres.",
         nameRequired: "Dinos cómo quieres que te llamemos.",
         invalidCredentials: "El correo o la contraseña no son correctos.",
-        emailTaken: "Ya existe una cuenta con este correo.",
+        emailTaken: "Ya existe una cuenta con este correo. Inicia sesión como la creaste.",
         tooManyAttempts: "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
         networkError: "No se puede conectar con el servidor. Revisa tu conexión.",
         googleFailed: "Falló el inicio de sesión con Google. Inténtalo de nuevo.",
+        googleNotRegistered: "No hay ninguna cuenta para esta cuenta de Google. Crea una para continuar.",
         genericError: "Algo salió mal. Inténtalo de nuevo.",
         unreachableTitle: "No se puede conectar con Pocket CFO",
         unreachableBody:
@@ -329,7 +357,30 @@ export const resources = {
         insights: "Análisis",
         settings: "Ajustes",
       },
+      deleteAccount: {
+        title: "Eliminar cuenta",
+        warning:
+          "Esto elimina de forma permanente tu cuenta y todo lo que contiene: cuentas, transacciones, presupuestos y pagos recurrentes. No se puede deshacer.",
+        confirmHint: "Confirma que eres tú para continuar.",
+        passwordRequired: "Introduce tu contraseña para confirmar.",
+        submit: "ELIMINAR MI CUENTA",
+        working: "ELIMINANDO…",
+        alertTitle: "¿Eliminar tu cuenta?",
+        alertBody: "Todos tus datos se borrarán para siempre. No se puede deshacer.",
+        alertAction: "Eliminar",
+        wrongConfirmation:
+          "No coincide con tu cuenta. Revisa tu contraseña e inténtalo de nuevo.",
+        failed: "No se pudo eliminar tu cuenta. Inténtalo de nuevo.",
+      },
       settings: {
+        deleteAccount: "Eliminar cuenta",
+        signOutEverywhere: "Cerrar sesión en todos los dispositivos",
+        signOutEverywhereTitle: "¿Cerrar sesión en todos los dispositivos?",
+        signOutEverywhereBody:
+          "Todos los dispositivos con tu cuenta, incluido este, tendrán que iniciar sesión de nuevo.",
+        signOutEverywhereConfirm: "Cerrar sesión",
+        signOutEverywhereFailed:
+          "No se pudo cerrar la sesión en tus otros dispositivos. Revisa tu conexión e inténtalo de nuevo.",
         language: "Idioma",
         preferences: "Preferencias",
         workspace: "Espacio de trabajo",
@@ -382,6 +433,7 @@ export const resources = {
         JPY: "Yen japonés",
       },
       dashboard: {
+        noTransactions: "Todavía no tienes movimientos.",
         goodMorning: "Buenos días, {{name}}",
         goodAfternoon: "Buenas tardes, {{name}}",
         goodEvening: "Buenas noches, {{name}}",
@@ -434,6 +486,7 @@ export const resources = {
         spendingTrend: "Tendencia de gastos",
         topCategories: "Categorías principales",
         noSpending: "No hay gastos en este periodo.",
+        noActivity: "Sin actividad en los últimos 30 días.",
       },
       onboarding: {
         stepOf: "Paso {{step}} de {{total}}",
@@ -505,6 +558,7 @@ export const resources = {
         monthly: "Mensual",
         next: "Siguiente: {{date}}",
         priceUp: "SUBIDA DE {{amount}} ESTE CICLO",
+        empty: "Todavía no tienes pagos recurrentes.",
       },
       sync: {
         title: "Sincronización",

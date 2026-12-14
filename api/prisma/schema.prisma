@@ -84,6 +84,8 @@ model User {
   currency              Currency  @default(USD)
   locale                Locale    @default(en)
   onboardingCompletedAt DateTime?
+  /// Stamped into every access token and bumped by "sign out everywhere", so tokens issued before it stop verifying at once.
+  sessionsVersion       Int       @default(0)
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
 

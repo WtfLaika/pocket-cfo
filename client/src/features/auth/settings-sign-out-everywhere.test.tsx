@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { router } from "expo-router";
 import { Alert } from "react-native";
 
 import SettingsScreen from "@/app/(tabs)/settings";
@@ -8,11 +9,6 @@ import { useAuthStore } from "./auth-store";
 jest.mock("@shopify/flash-list", () => ({
   FlashList: jest.requireActual("react-native").FlatList,
 }));
-jest.mock("@expo/ui", () => {
-  const { View } = jest.requireActual<typeof import("react-native")>("react-native");
-  const Picker = Object.assign(View, { Item: View });
-  return { Host: View, Picker };
-});
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -80,5 +76,16 @@ describe("Settings: sign out of all devices", () => {
 
     await waitFor(() => expect(alert).toHaveBeenCalledTimes(2));
     expect(alert.mock.calls[1]?.[0]).toBe("settings.signOutEverywhereFailed");
+  });
+});
+
+describe("Settings: language", () => {
+  it("shows the current language and opens the language screen", async () => {
+    await render(<SettingsScreen />);
+
+    expect(screen.getByText("languages.en")).toBeTruthy();
+    await fireEvent.press(screen.getByText("settings.language"));
+
+    expect(router.push).toHaveBeenCalledWith("/language");
   });
 });

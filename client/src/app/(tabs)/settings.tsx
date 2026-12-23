@@ -1,5 +1,4 @@
 import { FlashList } from "@shopify/flash-list";
-import { Host, Picker } from "@expo/ui";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Alert, Pressable, Text, View } from "react-native";
@@ -14,7 +13,7 @@ import { useAccounts, useRecurring, useSyncStatus } from "@/features/finance/que
 import { minutesSince } from "@/features/finance/mappers";
 import { setLockEnabled } from "@/features/security/authenticate";
 import { useSecurityStore } from "@/features/security/security-store";
-import { setAppLanguage, type AppLanguage } from "@/i18n";
+import type { AppLanguage } from "@/i18n";
 
 export default function SettingsScreen() {
   const { t, i18n } = useTranslation();
@@ -37,6 +36,7 @@ export default function SettingsScreen() {
   const handleRecurringPress = () => router.push("/recurring");
   const handleExportPress = () => router.push("/export");
   const handleSyncPress = () => router.push("/sync");
+  const handleLanguagePress = () => router.push("/language");
   const handleSecurityToggle = async () => {
     const outcome = await setLockEnabled(!securityEnabled, {
       promptMessage: t("lock.prompt"),
@@ -44,11 +44,6 @@ export default function SettingsScreen() {
     });
     if (outcome === "unavailable" && !securityEnabled) {
       Alert.alert(t("lock.setupRequired"));
-    }
-  };
-  const handleLanguageChange = (value: string | number) => {
-    if (value === "en" || value === "es") {
-      void setAppLanguage(value);
     }
   };
   const handleSignOut = () => void signOut();
@@ -142,20 +137,21 @@ export default function SettingsScreen() {
           <View className="gap-7 pt-7">
             <View>
               <SectionHeader title={t("settings.preferences")} />
-              <View className="flex-row items-center justify-between rounded-2xl border border-dark-border bg-dark-surface px-4 py-3">
-                <Text className="flex-1 text-sm font-semibold text-dark-primary">
-                  {t("settings.language")}
-                </Text>
-                <Host
-                  matchContents={{ vertical: true }}
-                  style={{ width: 160 }}>
-                  <Picker
-                    selectedValue={language}
-                    onValueChange={handleLanguageChange}>
-                    <Picker.Item label={t("languages.en")} value="en" />
-                    <Picker.Item label={t("languages.es")} value="es" />
-                  </Picker>
-                </Host>
+              <View className="overflow-hidden rounded-2xl border border-dark-border bg-dark-surface">
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={handleLanguagePress}
+                  className="flex-row items-center px-4 py-4 pressed:bg-navy-800">
+                  <View className="flex-1">
+                    <Text className="text-sm font-semibold text-dark-primary">
+                      {t("settings.language")}
+                    </Text>
+                    <Text className="mt-1 text-xs text-dark-tertiary">
+                      {t(`languages.${language}`)}
+                    </Text>
+                  </View>
+                  <Text className="text-xl text-dark-tertiary">›</Text>
+                </Pressable>
               </View>
             </View>
             <View>

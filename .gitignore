@@ -47,3 +47,6 @@ example
 # Firebase configuration files
 google-services.json
 GoogleService-Info.plist
+# Claude Code local-only files
+.claude/settings.local.json
+.claude/logs/

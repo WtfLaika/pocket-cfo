@@ -4,6 +4,7 @@ import {
   minutesSince,
   toAccount,
   toApiCategory,
+  toBudget,
   toRecurring,
   toTransaction,
 } from "./mappers";
@@ -82,5 +83,16 @@ describe("mappers", () => {
     expect(minutesSince("2026-09-07T11:58:00Z", now)).toBe(2);
     expect(minutesSince(null, now)).toBeNull();
     expect(minutesSince("2026-09-07T12:05:00Z", now)).toBe(0);
+  });
+});
+
+describe("toBudget", () => {
+  it("maps minor units and categories, and keeps JPY whole", () => {
+    expect(
+      toBudget({ id: "b", category: "HEALTH", limitMinor: 20_000, spentMinor: 4_550 }, "USD"),
+    ).toEqual({ id: "b", category: "Health", limit: 200, spent: 45.5 });
+    expect(
+      toBudget({ id: "b", category: "DINING", limitMinor: 30_000, spentMinor: 1_200 }, "JPY"),
+    ).toMatchObject({ limit: 30_000, spent: 1_200 });
   });
 });

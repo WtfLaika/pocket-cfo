@@ -3,6 +3,7 @@ import {
   accountListSchema,
   accountSchema,
   budgetListSchema,
+  budgetSchema,
   insightsSchema,
   recurringListSchema,
   syncStatusResponseSchema,
@@ -16,6 +17,10 @@ export type TransactionFilters = {
   search?: string;
   accountId?: string;
   limit?: number;
+  type?: "income" | "expense";
+  /** Inclusive ISO bounds. */
+  from?: string;
+  to?: string;
 };
 
 export const fetchAccounts = () =>
@@ -60,8 +65,26 @@ export const createTransaction = (input: {
 export const deleteTransaction = (id: string) =>
   http.request(`/v1/transactions/${id}`, { method: "DELETE" });
 
-export const fetchBudgets = () =>
-  http.request("/v1/budgets", { schema: budgetListSchema });
+/** Without `month` the API uses the current UTC month. */
+export const fetchBudgets = (month?: string) =>
+  http.request("/v1/budgets", { query: { month }, schema: budgetListSchema });
+
+export const createBudget = (input: { category: string; limitMinor: number }) =>
+  http.request("/v1/budgets", {
+    method: "POST",
+    body: input,
+    schema: budgetSchema,
+  });
+
+export const updateBudget = (id: string, input: { limitMinor: number }) =>
+  http.request(`/v1/budgets/${id}`, {
+    method: "PATCH",
+    body: input,
+    schema: budgetSchema,
+  });
+
+export const deleteBudget = (id: string) =>
+  http.request(`/v1/budgets/${id}`, { method: "DELETE" });
 
 export const fetchRecurring = () =>
   http.request("/v1/recurring", { schema: recurringListSchema });

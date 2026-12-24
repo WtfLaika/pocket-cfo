@@ -1,5 +1,5 @@
-import { memo, useMemo } from "react";
-import { Text, View } from "react-native";
+import { memo, useCallback, useMemo } from "react";
+import { Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { ProgressBar } from "@/components/progress-bar";
@@ -10,19 +10,23 @@ import { useMoneyFormatter } from "@/features/finance/use-money-formatter";
 
 interface BudgetRowProps {
   budget: Budget;
+  /** Makes the row tappable. Pass a stable function so the memo holds. */
+  onPress?: (budget: Budget) => void;
 }
 
 export const BudgetRow = memo(function BudgetRow({
   budget,
+  onPress,
 }: BudgetRowProps) {
   const { t, i18n } = useTranslation();
   const { formatMoney } = useMoneyFormatter();
   const locale = i18n.resolvedLanguage ?? i18n.language;
   const progress = useMemo(
-    () => budget.spent / budget.limit,
+    () => (budget.limit > 0 ? budget.spent / budget.limit : 0),
     [budget.spent, budget.limit],
   );
-  return (
+  const handlePress = useCallback(() => onPress?.(budget), [onPress, budget]);
+  const card = (
     <View className="rounded-2xl border border-dark-border bg-dark-surface p-4">
       <View className="mb-3 flex-row items-center justify-between">
         <View className="flex-row items-center gap-3">
@@ -53,5 +57,15 @@ export const BudgetRow = memo(function BudgetRow({
         color={progress >= 0.9 ? "bg-danger-500" : "bg-accent-500"}
       />
     </View>
+  );
+  return onPress ? (
+    <Pressable
+      accessibilityRole="button"
+      onPress={handlePress}
+      className="pressed:opacity-80">
+      {card}
+    </Pressable>
+  ) : (
+    card
   );
 });

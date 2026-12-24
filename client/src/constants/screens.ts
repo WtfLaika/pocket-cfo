@@ -31,6 +31,17 @@ export const newTransactionCategories: TransactionCategory[] = [
   "Income",
 ];
 
+/** Categories a budget can be set for (the API rejects Income). */
+export const budgetCategories: TransactionCategory[] = [
+  "Groceries",
+  "Dining",
+  "Transport",
+  "Subscriptions",
+  "Utilities",
+  "Software",
+  "Health",
+];
+
 export const onboardingCurrencies: {
   code: CurrencyCode;
   symbol: string;

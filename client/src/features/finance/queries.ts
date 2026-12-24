@@ -18,6 +18,7 @@ import type {
 } from "@/lib/api/schemas";
 
 import * as api from "./api";
+import { currentMonthUtc } from "./month";
 import {
   majorToMinor,
   toAccount,
@@ -58,9 +59,13 @@ export function useAccounts() {
   });
 }
 
-export function useTransactions(filters: api.TransactionFilters = {}) {
+export function useTransactions(
+  filters: api.TransactionFilters = {},
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   const currency = useAuthStore(selectCurrency);
   return useInfiniteQuery({
+    enabled,
     queryKey: [...keys.transactions, "list", filters] as const,
     queryFn: ({ pageParam }) => api.fetchTransactions(filters, pageParam),
     initialPageParam: undefined as string | undefined,
@@ -100,11 +105,12 @@ export function useTransaction(id: string) {
   });
 }
 
-export function useBudgets() {
+/** Budgets with spend for `month` (`YYYY-MM`, UTC); the current month by default. */
+export function useBudgets(month?: string) {
   const currency = useAuthStore(selectCurrency);
   return useQuery({
-    queryKey: keys.budgets,
-    queryFn: api.fetchBudgets,
+    queryKey: [...keys.budgets, month ?? currentMonthUtc()] as const,
+    queryFn: () => api.fetchBudgets(month),
     select: useCallback(
       (response: { data: ApiBudget[] }) =>
         response.data.map((item) => toBudget(item, currency)),
@@ -189,6 +195,43 @@ export function useDeleteTransaction() {
       queryClient.removeQueries({ queryKey: keys.transaction(id) });
       return invalidateFinance(queryClient);
     },
+  });
+}
+
+export function useCreateBudget() {
+  const queryClient = useQueryClient();
+  const currency = useAuthStore(selectCurrency);
+  return useMutation({
+    mutationFn: (input: {
+      category: TransactionCategory;
+      /** Monthly limit in major units. */
+      limit: number;
+    }) =>
+      api.createBudget({
+        category: toApiCategory(input.category),
+        limitMinor: majorToMinor(input.limit, currency),
+      }),
+    onSuccess: () => invalidateFinance(queryClient),
+  });
+}
+
+export function useUpdateBudget() {
+  const queryClient = useQueryClient();
+  const currency = useAuthStore(selectCurrency);
+  return useMutation({
+    mutationFn: (input: { id: string; limit: number }) =>
+      api.updateBudget(input.id, {
+        limitMinor: majorToMinor(input.limit, currency),
+      }),
+    onSuccess: () => invalidateFinance(queryClient),
+  });
+}
+
+export function useDeleteBudget() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.deleteBudget(id),
+    onSuccess: () => invalidateFinance(queryClient),
   });
 }
 

@@ -75,7 +75,10 @@ export const budgetSchema = z.object({
   spentMinor: z.number(),
 });
 export type ApiBudget = z.infer<typeof budgetSchema>;
-export const budgetListSchema = z.object({ data: z.array(budgetSchema) });
+export const budgetListSchema = z.object({
+  month: z.string().optional(),
+  data: z.array(budgetSchema),
+});
 
 export const recurringSchema = z.object({
   id: z.string(),

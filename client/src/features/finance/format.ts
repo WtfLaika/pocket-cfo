@@ -62,6 +62,24 @@ export function formatMonth(value: Date, locale: string) {
   return new Intl.DateTimeFormat(locale, { month: "long" }).format(value);
 }
 
+/** "December 2026" for a `YYYY-MM` key; read in UTC so it matches the API's months. */
+export function formatMonthYear(month: string, locale: string) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  return new Intl.DateTimeFormat(locale, {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year ?? 1970, (monthNumber ?? 1) - 1, 1)));
+}
+
+/** A number for a text input: locale decimal separator, no thousands grouping. */
+export function formatInputNumber(value: number, locale: string) {
+  return new Intl.NumberFormat(locale, {
+    useGrouping: false,
+    maximumFractionDigits: 2,
+  }).format(value);
+}
+
 export function formatMonthShort(value: Date, locale: string) {
   return new Intl.DateTimeFormat(locale, { month: "short" }).format(value);
 }

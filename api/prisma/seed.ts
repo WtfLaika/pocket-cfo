@@ -15,7 +15,10 @@ import {
   PrismaClient,
   type TransactionCategory,
 } from '../src/generated/prisma/client.js';
-import { detectRecurring } from '../src/recurring/recurring-detector.js';
+import {
+  detectedKeyOf,
+  detectRecurring,
+} from '../src/recurring/recurring-detector.js';
 
 if (
   process.env.NODE_ENV === 'production' &&
@@ -425,7 +428,11 @@ async function main() {
     }),
   );
   await prisma.recurringPayment.createMany({
-    data: detected.map((item) => ({ userId: user.id, ...item })),
+    data: detected.map((item) => ({
+      userId: user.id,
+      detectedKey: detectedKeyOf(item.merchant),
+      ...item,
+    })),
   });
 
   console.log(`Seeded demo user ${DEMO_EMAIL} (password: ${DEMO_PASSWORD})`);

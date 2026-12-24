@@ -43,6 +43,47 @@ export function formatShortDate(value: string, locale: string) {
   }).format(new Date(value));
 }
 
+/** Date-only values from the API are UTC midnight; show that calendar day, not the device's. */
+export function formatShortDateUtc(value: string, locale: string) {
+  return new Intl.DateTimeFormat(locale, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(value));
+}
+
+/** `YYYY-MM-DD` of the calendar day a picker shows (its local year, month and day). */
+export function toDateOnly(date: Date) {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** A local-time Date on the same calendar day as a UTC date-only value, for date pickers. */
+export function fromDateOnly(value: string) {
+  const utc = new Date(value);
+  return new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate());
+}
+
+/** Whole days from today (UTC) until a UTC date-only value; negative once it has passed. */
+export function daysUntilUtc(value: string, now = new Date()) {
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  return Math.round((new Date(value).getTime() - today) / 86_400_000);
+}
+
+const monthsPerPayment: Record<string, number> = {
+  weekly: 52 / 12,
+  biweekly: 26 / 12,
+  monthly: 1,
+  quarterly: 1 / 3,
+  yearly: 1 / 12,
+};
+
+/** What a payment of `amount` every `cadence` costs per month, on average. */
+export function monthlyEquivalent(amount: number, cadence: string) {
+  return amount * (monthsPerPayment[cadence] ?? 1);
+}
+
 export function formatLongDate(value: Date, locale: string) {
   return new Intl.DateTimeFormat(locale, {
     weekday: "long",

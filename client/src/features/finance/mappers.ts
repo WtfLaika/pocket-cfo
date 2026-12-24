@@ -16,6 +16,7 @@ import type {
   Budget,
   CurrencyCode,
   Insights,
+  RecurringCadence,
   RecurringPayment,
   SyncDetail,
   SyncItem,
@@ -110,6 +111,18 @@ export function toBudget(dto: ApiBudget, currency: CurrencyCode): Budget {
   };
 }
 
+const cadenceFromApi: Record<ApiRecurring["cadence"], RecurringCadence> = {
+  WEEKLY: "weekly",
+  BIWEEKLY: "biweekly",
+  MONTHLY: "monthly",
+  QUARTERLY: "quarterly",
+  YEARLY: "yearly",
+};
+
+export function toApiCadence(cadence: RecurringCadence): ApiRecurring["cadence"] {
+  return cadence.toUpperCase() as ApiRecurring["cadence"];
+}
+
 export function toRecurring(
   dto: ApiRecurring,
   currency: CurrencyCode,
@@ -118,10 +131,13 @@ export function toRecurring(
     id: dto.id,
     merchant: dto.merchant,
     amount: minorToMajor(dto.amountMinor, currency),
-    cadence: "monthly",
+    cadence: cadenceFromApi[dto.cadence],
     direction: dto.direction,
     nextDate: dto.nextDate,
     category: categoryFromApi[dto.category],
+    source: dto.source === "SCHEDULED" ? "scheduled" : "detected",
+    accountId: dto.accountId,
+    lastPostedAt: dto.lastPostedAt,
     // Only surface increases; the UI banner reads "price went up".
     priceChange:
       dto.priceChangeMinor && dto.priceChangeMinor > 0

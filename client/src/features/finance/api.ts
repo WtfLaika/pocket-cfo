@@ -6,6 +6,7 @@ import {
   budgetSchema,
   insightsSchema,
   recurringListSchema,
+  recurringSchema,
   syncStatusResponseSchema,
   transactionPageSchema,
   transactionSchema,
@@ -55,9 +56,26 @@ export const createTransaction = (input: {
   category: string;
   amountMinor: number;
   note?: string;
+  /** Also schedule the payment to repeat; `nextDate` is `YYYY-MM-DD`. */
+  recurring?: { cadence: string; nextDate: string };
 }) =>
   http.request("/v1/transactions", {
     method: "POST",
+    body: input,
+    schema: transactionSchema,
+  });
+
+export const updateTransaction = (
+  id: string,
+  input: {
+    accountId?: string;
+    merchant?: string;
+    category?: string;
+    amountMinor?: number;
+  },
+) =>
+  http.request(`/v1/transactions/${id}`, {
+    method: "PATCH",
     body: input,
     schema: transactionSchema,
   });
@@ -88,6 +106,46 @@ export const deleteBudget = (id: string) =>
 
 export const fetchRecurring = () =>
   http.request("/v1/recurring", { schema: recurringListSchema });
+
+export interface CreateRecurringInput {
+  accountId: string;
+  merchant: string;
+  category: string;
+  /** Signed: negative for a payment, positive for income. */
+  amountMinor: number;
+  cadence: string;
+  /** `YYYY-MM-DD` */
+  startDate: string;
+}
+
+export const createRecurring = (input: CreateRecurringInput) =>
+  http.request("/v1/recurring", {
+    method: "POST",
+    body: input,
+    schema: recurringSchema,
+  });
+
+export const updateRecurring = (
+  id: string,
+  input: Partial<Omit<CreateRecurringInput, "startDate">> & {
+    /** `YYYY-MM-DD` */
+    nextDate?: string;
+  },
+) =>
+  http.request(`/v1/recurring/${id}`, {
+    method: "PATCH",
+    body: input,
+    schema: recurringSchema,
+  });
+
+export const deleteRecurring = (id: string) =>
+  http.request(`/v1/recurring/${id}`, { method: "DELETE" });
+
+export const skipRecurring = (id: string) =>
+  http.request(`/v1/recurring/${id}/skip`, {
+    method: "POST",
+    schema: recurringSchema,
+  });
 
 export const fetchInsights = (days: number) =>
   http.request("/v1/insights/summary", {

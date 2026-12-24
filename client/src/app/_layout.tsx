@@ -76,8 +76,12 @@ export default function RootLayout() {
                 <Stack.Screen name="export" />
                 <Stack.Screen name="language" />
                 <Stack.Screen name="recurring" />
+                <Stack.Screen name="recurring/new" />
+                <Stack.Screen name="recurring/edit" />
+                <Stack.Screen name="recurring/[id]" />
                 <Stack.Screen name="sync" />
                 <Stack.Screen name="transaction/[id]" />
+                <Stack.Screen name="transaction/edit" />
                 <Stack.Screen name="transaction/new" />
               </Stack.Protected>
             </Stack>

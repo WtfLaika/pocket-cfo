@@ -68,14 +68,44 @@ describe("mappers", () => {
       id: "r",
       merchant: "Con Edison",
       category: "UTILITIES" as const,
-      cadence: "MONTHLY",
+      cadence: "MONTHLY" as const,
       amountMinor: 8420,
       direction: "outflow" as const,
       nextDate: "2026-10-04T00:00:00.000Z",
+      source: "DETECTED" as const,
+      accountId: null,
+      lastPostedAt: null,
     };
     expect(toRecurring({ ...base, priceChangeMinor: 640 }, "USD").priceChange).toBe(6.4);
     expect(toRecurring({ ...base, priceChangeMinor: -200 }, "USD").priceChange).toBeUndefined();
     expect(toRecurring({ ...base, priceChangeMinor: null }, "USD").priceChange).toBeUndefined();
+  });
+
+  it("maps the cadence, source and account of a scheduled payment", () => {
+    const payment = toRecurring(
+      {
+        id: "r",
+        merchant: "Gym",
+        category: "HEALTH",
+        cadence: "BIWEEKLY",
+        amountMinor: 4500,
+        direction: "outflow",
+        nextDate: "2026-10-04T00:00:00.000Z",
+        priceChangeMinor: null,
+        source: "SCHEDULED",
+        accountId: "acc",
+        lastPostedAt: "2026-09-20T00:00:00.000Z",
+      },
+      "USD",
+    );
+    expect(payment).toMatchObject({
+      cadence: "biweekly",
+      source: "scheduled",
+      accountId: "acc",
+      amount: 45,
+      category: "Health",
+      lastPostedAt: "2026-09-20T00:00:00.000Z",
+    });
   });
 
   it("computes minutes since a timestamp", () => {

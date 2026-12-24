@@ -40,7 +40,7 @@ export function detectRecurring(
 ): DetectedRecurring[] {
   const byMerchant = new Map<string, DetectableTransaction[]>();
   for (const transaction of transactions) {
-    const key = transaction.merchant.trim().toLowerCase();
+    const key = detectedKeyOf(transaction.merchant);
     byMerchant.set(key, [...(byMerchant.get(key) ?? []), transaction]);
   }
 
@@ -69,4 +69,9 @@ export function detectRecurring(
     });
   }
   return detected;
+}
+
+/** Merchants that differ only in case or surrounding spaces are the same merchant. */
+export function detectedKeyOf(merchant: string): string {
+  return merchant.trim().toLowerCase();
 }

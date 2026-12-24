@@ -22,6 +22,7 @@ import { currentMonthUtc } from "./month";
 import {
   majorToMinor,
   toAccount,
+  toApiCadence,
   toApiCategory,
   toBudget,
   toInsights,
@@ -29,7 +30,7 @@ import {
   toSyncItems,
   toTransaction,
 } from "./mappers";
-import type { TransactionCategory } from "./types";
+import type { RecurringCadence, TransactionCategory } from "./types";
 
 // The cache stores the wire format (integer minor units); `select` maps it for
 // the UI, so a currency change re-maps without refetching.
@@ -176,14 +177,45 @@ export function useCreateTransaction() {
       category: TransactionCategory;
       /** Signed major units: negative for spending. */
       amount: number;
+      /** Also schedule the payment; the next one posts on `nextDate` (`YYYY-MM-DD`). */
+      recurring?: { cadence: RecurringCadence; nextDate: string };
     }) =>
       api.createTransaction({
         accountId: input.accountId,
         merchant: input.merchant,
         category: toApiCategory(input.category),
         amountMinor: majorToMinor(input.amount, currency),
+        recurring: input.recurring && {
+          cadence: toApiCadence(input.recurring.cadence),
+          nextDate: input.recurring.nextDate,
+        },
       }),
     onSuccess: () => invalidateFinance(queryClient),
+  });
+}
+
+export function useUpdateTransaction() {
+  const queryClient = useQueryClient();
+  const currency = useAuthStore(selectCurrency);
+  return useMutation({
+    mutationFn: (input: {
+      id: string;
+      accountId: string;
+      merchant: string;
+      category: TransactionCategory;
+      /** Signed major units: negative for spending. */
+      amount: number;
+    }) =>
+      api.updateTransaction(input.id, {
+        accountId: input.accountId,
+        merchant: input.merchant,
+        category: toApiCategory(input.category),
+        amountMinor: majorToMinor(input.amount, currency),
+      }),
+    onSuccess: (_data, input) => {
+      queryClient.removeQueries({ queryKey: keys.transaction(input.id) });
+      return invalidateFinance(queryClient);
+    },
   });
 }
 
@@ -231,6 +263,79 @@ export function useDeleteBudget() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.deleteBudget(id),
+    onSuccess: () => invalidateFinance(queryClient),
+  });
+}
+
+export function useCreateRecurring() {
+  const queryClient = useQueryClient();
+  const currency = useAuthStore(selectCurrency);
+  return useMutation({
+    mutationFn: (input: {
+      accountId: string;
+      merchant: string;
+      category: TransactionCategory;
+      /** Signed, in major units: negative for a payment, positive for income. */
+      amount: number;
+      cadence: RecurringCadence;
+      /** First due date, `YYYY-MM-DD`. */
+      startDate: string;
+    }) =>
+      api.createRecurring({
+        accountId: input.accountId,
+        merchant: input.merchant,
+        category: toApiCategory(input.category),
+        amountMinor: majorToMinor(input.amount, currency),
+        cadence: toApiCadence(input.cadence),
+        startDate: input.startDate,
+      }),
+    onSuccess: () => invalidateFinance(queryClient),
+  });
+}
+
+export function useUpdateRecurring() {
+  const queryClient = useQueryClient();
+  const currency = useAuthStore(selectCurrency);
+  return useMutation({
+    mutationFn: (input: {
+      id: string;
+      accountId?: string;
+      merchant?: string;
+      category?: TransactionCategory;
+      /** Signed, in major units. */
+      amount?: number;
+      /** Changing the cadence or the next date restarts the schedule from that date. */
+      cadence?: RecurringCadence;
+      /** `YYYY-MM-DD` */
+      nextDate?: string;
+    }) =>
+      api.updateRecurring(input.id, {
+        accountId: input.accountId,
+        merchant: input.merchant,
+        category: input.category && toApiCategory(input.category),
+        amountMinor:
+          input.amount === undefined
+            ? undefined
+            : majorToMinor(input.amount, currency),
+        cadence: input.cadence && toApiCadence(input.cadence),
+        nextDate: input.nextDate,
+      }),
+    onSuccess: () => invalidateFinance(queryClient),
+  });
+}
+
+export function useSkipRecurring() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.skipRecurring(id),
+    onSuccess: () => invalidateFinance(queryClient),
+  });
+}
+
+export function useDeleteRecurring() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.deleteRecurring(id),
     onSuccess: () => invalidateFinance(queryClient),
   });
 }

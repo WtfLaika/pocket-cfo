@@ -84,11 +84,14 @@ export const recurringSchema = z.object({
   id: z.string(),
   merchant: z.string(),
   category: categorySchema,
-  cadence: z.string(),
+  cadence: z.enum(["WEEKLY", "BIWEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"]),
   amountMinor: z.number(),
   direction: z.enum(["inflow", "outflow"]),
   nextDate: z.string(),
   priceChangeMinor: z.number().nullable(),
+  source: z.enum(["DETECTED", "SCHEDULED"]),
+  accountId: z.string().nullable(),
+  lastPostedAt: z.string().nullable(),
 });
 export type ApiRecurring = z.infer<typeof recurringSchema>;
 export const recurringListSchema = z.object({ data: z.array(recurringSchema) });

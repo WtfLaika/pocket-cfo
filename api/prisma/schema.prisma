@@ -60,10 +60,23 @@ enum TransactionCategory {
 enum TransactionSource {
   MANUAL
   SYNC
+  /// Posted by the recurring-payment runner.
+  RECURRING
 }
 
 enum RecurringCadence {
+  WEEKLY
+  BIWEEKLY
   MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+enum RecurringSource {
+  /// Derived from past transactions; read-only, never posts anything.
+  DETECTED
+  /// Created by the user; posts a transaction on every due date.
+  SCHEDULED
 }
 
 enum SyncDetail {
@@ -154,32 +167,39 @@ model Account {
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
 
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions Transaction[]
   syncEvents   SyncEvent[]
+  recurring    RecurringPayment[]
 
   @@index([userId])
   @@map("accounts")
 }
 
 model Transaction {
-  id          String              @id @default(uuid(7)) @db.Uuid
-  userId      String              @db.Uuid
-  accountId   String              @db.Uuid
-  merchant    String
-  category    TransactionCategory
+  id                 String              @id @default(uuid(7)) @db.Uuid
+  userId             String              @db.Uuid
+  accountId          String              @db.Uuid
+  merchant           String
+  category           TransactionCategory
   /// Negative for spending, positive for income.
-  amountMinor BigInt
-  occurredAt  DateTime
-  note        String?
-  isRecurring Boolean             @default(false)
-  source      TransactionSource   @default(MANUAL)
-  createdAt   DateTime            @default(now())
-  updatedAt   DateTime            @updatedAt
+  amountMinor        BigInt
+  occurredAt         DateTime
+  note               String?
+  isRecurring        Boolean             @default(false)
+  source             TransactionSource   @default(MANUAL)
+  /// Set on transactions posted by a scheduled recurring payment.
+  recurringPaymentId String?             @db.Uuid
+  /// The due date this transaction was posted for; makes posting idempotent.
+  recurringDueDate   DateTime?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
 
-  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account          Account           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  recurringPayment RecurringPayment? @relation(fields: [recurringPaymentId], references: [id], onDelete: SetNull)
 
+  @@unique([recurringPaymentId, recurringDueDate])
   @@index([userId, occurredAt(sort: Desc), id(sort: Desc)])
   @@index([userId, category, occurredAt])
   @@index([accountId])
@@ -210,13 +230,24 @@ model RecurringPayment {
   previousAmountMinor BigInt?
   cadence             RecurringCadence    @default(MONTHLY)
   nextDate            DateTime
+  source              RecurringSource     @default(DETECTED)
+  /// Case-insensitive merchant of a DETECTED row, so detection keeps one row per merchant. Null for SCHEDULED rows, which may share a merchant.
+  detectedKey         String?
+  /// Account charged by a SCHEDULED payment.
+  accountId           String?             @db.Uuid
+  /// First due date of a SCHEDULED payment; later dates are computed from it so month-end days don't drift.
+  anchorDate          DateTime?
+  lastPostedAt        DateTime?
   createdAt           DateTime            @default(now())
   updatedAt           DateTime            @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account      Account?      @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
 
-  @@unique([userId, merchant])
+  @@unique([userId, detectedKey])
   @@index([userId, nextDate])
+  @@index([source, nextDate])
   @@map("recurring_payments")
 }
 

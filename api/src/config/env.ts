@@ -50,6 +50,8 @@ export const envSchema = z.object({
   SYNC_CRON: z.string().default('*/15 * * * *'),
   /** Base delay of the exponential retry backoff for failed bank syncs. */
   SYNC_BACKOFF_MS: z.coerce.number().int().min(0).default(2000),
+  /** How often due scheduled (recurring) payments are posted. Empty disables the job. */
+  RECURRING_CRON: z.string().default('*/15 * * * *'),
 });
 
 type ParsedEnv = z.infer<typeof envSchema>;

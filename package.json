@@ -3,7 +3,7 @@
   "private": true,
   "description": "Pocket CFO monorepo: Expo client and NestJS API. Each package is self-contained (own lockfile, own node_modules).",
   "scripts": {
-    "install:all": "cd client && bun install && cd ../api && bun install",
+    "install:all": "bun install && cd client && bun install && cd ../api && bun install",
     "client": "cd client && bun run start",
     "client:ios": "cd client && bun run ios",
     "client:android": "cd client && bun run android",
@@ -12,6 +12,11 @@
     "api:down": "cd api && docker compose down",
     "lint": "cd client && bun run lint && cd ../api && bun run lint",
     "typecheck": "cd client && bun run typecheck && cd ../api && bun run typecheck",
-    "test": "cd client && bun run test --ci && cd ../api && bun run test"
+    "test": "cd client && bun run test --ci && cd ../api && bun run test",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "husky": "9.1.7",
+    "lint-staged": "17.7.1"
   }
 }

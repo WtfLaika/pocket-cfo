@@ -90,9 +90,36 @@ bun run test        # unit: money, cursors, dates, budgets, recurring detector, 
 bun run test:e2e    # needs Postgres + Redis (docker compose up -d); uses its own pocketcfo_test DB and Redis DB 15
 ```
 
-CI (`.github/workflows/api.yml`) runs lint, typecheck, unit, e2e against service containers, build, and a Docker image build.
+## CI/CD
 
-## Deployment
+`.github/workflows/api.yml` runs on every pull request and every push to `main` that touches `api/`:
+
+| Job      | What it does |
+| -------- | ------------ |
+| `verify` | lint, typecheck, unit tests, applies every migration to an empty database and fails if `schema.prisma` has changes without a migration (`prisma migrate diff --exit-code`), e2e tests against Postgres and Redis, build. On pull requests it also warns about `DROP` / `TRUNCATE` / `DELETE FROM` in new migrations. |
+| `image`  | builds the production image, boots it in production mode against Postgres and Redis (so the entrypoint applies the migrations), and requires `/health/live`, `/health/ready` and a `401` from `GET /v1/recurring`. Nothing is pushed. |
+| `deploy` | `main` only, after both jobs pass and a reviewer approves the `production` environment: uploads `api/` to Railway with `railway up`, waits for the new deployment to reach `SUCCESS`, then smoke-tests the public URL. |
+
+`.github/workflows/security.yml` scans the whole history for leaked secrets (gitleaks) and audits dependencies (`bun audit`) on every push, pull request and weekly. The API audit blocks on high severity; the client audit only warns because its findings are in Expo build tooling.
+
+Railway builds the same `Dockerfile` that CI boots (`railway.json`) and only switches traffic once `/health/live` passes, so a deployment that fails to start leaves the previous one serving. The service runs a single replica because migrations run on boot.
+
+### One-time setup
+
+1. Railway: create a **project token** for the `pocket-cfo-api` project, `production` environment (Project Settings, Tokens).
+2. GitHub, Settings, Environments, new environment `production`:
+   - Required reviewers: yourself, so every deploy waits for your approval.
+   - Secret `RAILWAY_TOKEN`: the project token.
+   - Variable `API_URL`: the public URL of the API, for example `https://api-production-8d48bb45.up.railway.app`.
+3. Optional: protect `main` and require the `verify` and `image` checks.
+
+Take a Postgres backup before approving a deploy that includes a migration: migrations run automatically when the new version boots.
+
+### Rolling back
+
+Railway dashboard, `api` service, Deployments, pick the previous deployment, Rollback. Rolling back does not undo migrations, so write migrations that the previous version can still run against (add columns before using them, drop them a release later).
+
+## Deployment (manual)
 
 ```bash
 docker build -t pocket-cfo-api .

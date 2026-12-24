@@ -72,6 +72,7 @@ export default function RootLayout() {
                 <Stack.Screen name="accounts" />
                 <Stack.Screen name="delete-account" />
                 <Stack.Screen name="export" />
+                <Stack.Screen name="language" />
                 <Stack.Screen name="recurring" />
                 <Stack.Screen name="sync" />
                 <Stack.Screen name="transaction/[id]" />

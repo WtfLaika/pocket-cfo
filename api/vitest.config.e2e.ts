@@ -13,6 +13,7 @@ const testEnv = {
   JWT_ACCESS_SECRET: 'e2e-secret-e2e-secret-e2e-secret-e2e-secret',
   GOOGLE_CLIENT_IDS: 'test-client-id',
   SYNC_CRON: '',
+  RECURRING_CRON: '',
   SYNC_BACKOFF_MS: '50',
   SWAGGER_ENABLED: 'false',
   THROTTLE_ENABLED: 'false',

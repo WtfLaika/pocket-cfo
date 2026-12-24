@@ -1,5 +1,6 @@
 import type {
   CurrencyCode,
+  RecurringCadence,
   TransactionCategory,
 } from "@/features/finance/types";
 
@@ -22,15 +23,6 @@ export const transactionCategories: (TransactionCategory | "All")[] = [
   "Transport",
 ];
 
-export const newTransactionCategories: TransactionCategory[] = [
-  "Groceries",
-  "Dining",
-  "Transport",
-  "Subscriptions",
-  "Utilities",
-  "Income",
-];
-
 /** Categories a budget can be set for (the API rejects Income). */
 export const budgetCategories: TransactionCategory[] = [
   "Groceries",
@@ -40,6 +32,20 @@ export const budgetCategories: TransactionCategory[] = [
   "Utilities",
   "Software",
   "Health",
+];
+
+/** Categories for a transaction or a recurring payment: every budget category, plus Income. */
+export const paymentCategories: TransactionCategory[] = [
+  ...budgetCategories,
+  "Income",
+];
+
+export const recurringCadences: RecurringCadence[] = [
+  "weekly",
+  "biweekly",
+  "monthly",
+  "quarterly",
+  "yearly",
 ];
 
 export const onboardingCurrencies: {

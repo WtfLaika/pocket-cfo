@@ -14,6 +14,7 @@ import {
 } from '../common/pagination/cursor.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { RecurringService } from '../recurring/recurring.service.js';
 import { toTransactionView, type TransactionView } from './transaction.view.js';
 import type {
   CreateTransactionDto,
@@ -26,6 +27,7 @@ export class TransactionsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly events: EventEmitter2,
+    private readonly recurring: RecurringService,
   ) {}
 
   async list(
@@ -102,13 +104,24 @@ export class TransactionsService {
           amountMinor: toMinorBigInt(dto.amountMinor),
           occurredAt: dto.occurredAt ?? new Date(),
           note: dto.note,
-          isRecurring: dto.isRecurring,
+          isRecurring: dto.isRecurring || dto.recurring !== undefined,
         },
       });
       await tx.account.update({
         where: { id: dto.accountId },
         data: { balanceMinor: { increment: transaction.amountMinor } },
       });
+      if (dto.recurring) {
+        // Same database transaction: if scheduling fails, nothing is recorded.
+        await this.recurring.createIn(tx, userId, {
+          accountId: dto.accountId,
+          merchant: dto.merchant,
+          category: dto.category,
+          amountMinor: dto.amountMinor,
+          cadence: dto.recurring.cadence,
+          startDate: dto.recurring.nextDate,
+        });
+      }
       return transaction;
     });
 

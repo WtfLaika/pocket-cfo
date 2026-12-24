@@ -38,7 +38,7 @@ src/
   accounts/      CRUD + net-worth summary
   transactions/  cursor pagination + filters; writes adjust account balances atomically
   budgets/       limits per category; spent/remaining computed per month from the ledger
-  recurring/     pure detector (monthly cadence, price-change) + refresh endpoint
+  recurring/     detector (monthly, price-change) + refresh; user-scheduled payments (weekly to yearly) posted by a BullMQ job
   insights/      period summary, period-over-period change, 12-point trend, top categories
   sync/          BullMQ queue, processor, scheduler, status endpoint (simulated bank)
   exports/       streamed CSV, PDF report
@@ -75,7 +75,7 @@ test/            e2e specs, fakes for Google and the bank
 | Accounts | `GET /accounts`, `GET /accounts/summary`, `GET/PATCH/DELETE /accounts/:id`, `POST /accounts` |
 | Transactions | `GET /transactions?limit&cursor&category&accountId&type&search&from&to`, `POST`, `GET/PATCH/DELETE /transactions/:id` |
 | Budgets | `GET /budgets?month=YYYY-MM`, `POST`, `PATCH/DELETE /budgets/:id` |
-| Recurring | `GET /recurring`, `POST /recurring/refresh` |
+| Recurring | `GET /recurring`, `POST /recurring`, `PATCH /recurring/:id`, `DELETE /recurring/:id`, `POST /recurring/:id/skip`, `POST /recurring/refresh` |
 | Insights | `GET /insights/summary?days=30` |
 | Sync | `POST /sync`, `POST /sync/accounts/:id` (202), `GET /sync/status` |
 | Export | `GET /exports/transactions.csv`, `GET /exports/report.pdf` (`from`, `to`) |

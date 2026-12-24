@@ -5,6 +5,7 @@ import {
   isoDateTime,
   minorAmountSchema,
 } from '../common/finance.js';
+import { cadenceSchema, dateOnly } from '../recurring/recurring.schemas.js';
 
 const amountSchema = minorAmountSchema.refine(
   (value) => value !== 0,
@@ -20,6 +21,13 @@ export const createTransactionSchema = z.object({
   occurredAt: isoDateTime.optional(),
   note: z.string().trim().max(500).optional(),
   isRecurring: z.boolean().default(false),
+  /**
+   * Also schedule this payment to repeat. The transaction is recorded now;
+   * `nextDate` (`YYYY-MM-DD`) is when the schedule posts the next one.
+   */
+  recurring: z
+    .object({ cadence: cadenceSchema, nextDate: dateOnly })
+    .optional(),
 });
 export type CreateTransactionDto = z.infer<typeof createTransactionSchema>;
 

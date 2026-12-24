@@ -46,15 +46,27 @@ export type Budget = {
   spent: number;
 };
 
+export type RecurringCadence =
+  | "weekly"
+  | "biweekly"
+  | "monthly"
+  | "quarterly"
+  | "yearly";
+
 export type RecurringPayment = {
   id: string;
   merchant: string;
+  /** Absolute size; the sign lives in `direction`. */
   amount: number;
-  cadence: "monthly";
+  cadence: RecurringCadence;
   direction: "inflow" | "outflow";
   nextDate: string;
   category: TransactionCategory;
   priceChange?: number;
+  /** Detected payments are read-only; scheduled ones are created by the user and post automatically. */
+  source: "detected" | "scheduled";
+  accountId: string | null;
+  lastPostedAt: string | null;
 };
 
 export type SyncDetail =

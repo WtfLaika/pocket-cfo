@@ -25,6 +25,8 @@ export default function TransactionDetailScreen() {
   );
   const deleteTransaction = useDeleteTransaction();
   const handleBack = () => router.back();
+  const handleEdit = () =>
+    router.push({ pathname: "/transaction/edit", params: { id } });
   const handleDelete = () =>
     Alert.alert(t("transaction.deleteTitle"), t("transaction.deleteBody"), [
       { text: t("common.cancel"), style: "cancel" },
@@ -110,7 +112,10 @@ export default function TransactionDetailScreen() {
           />
         </View>
         <View className="flex-row gap-3">
-          <Pressable className="flex-1 items-center justify-center rounded-2xl border border-dark-border bg-dark-surface py-4 pressed:bg-navy-800">
+          <Pressable
+            accessibilityRole="button"
+            onPress={handleEdit}
+            className="flex-1 items-center justify-center rounded-2xl border border-dark-border bg-dark-surface py-4 pressed:bg-navy-800">
             <Text className="font-mono text-xs font-bold text-dark-primary">
               {t("common.edit")}
             </Text>
